@@ -16,6 +16,10 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Semaphore;
 
 @Component
 public class UpdateHandler {
@@ -27,13 +31,20 @@ public class UpdateHandler {
     private final BotResponseMapper responseMapper;
     private final Logger log = LoggerFactory.getLogger(UpdateHandler.class);
 
+    private final ExecutorService botUpdateExecutor;
+    private final Set<Long> activeUsers;
+    private final Semaphore globalSemaphore;
+
+    private final static Integer PERMITS = 50;
+
     public UpdateHandler(
             CallbackDispatcher callbackDispatcher,
             CommandDispatcher commandDispatcher,
             TelegramMessageSenderService senderService,
             UserService userService,
             FsmDispatcher fsmDispatcher,
-            BotResponseMapper responseMapper
+            BotResponseMapper responseMapper,
+            ExecutorService botUpdateExecutor
     ) {
         this.callbackDispatcher = callbackDispatcher;
         this.commandDispatcher = commandDispatcher;
@@ -41,11 +52,45 @@ public class UpdateHandler {
         this.userService = userService;
         this.fsmDispatcher = fsmDispatcher;
         this.responseMapper = responseMapper;
+        this.botUpdateExecutor = botUpdateExecutor;
+        this.activeUsers = ConcurrentHashMap.newKeySet();
+        this.globalSemaphore = new Semaphore(PERMITS);
     }
 
     public void handleUpdate(Update update) {
         var chatId = getChatId(update);
+        if (chatId == null) {
+            return;
+        }
 
+        if (!activeUsers.add(chatId)) {
+            log.debug("Предыдущий запрос от пользователя userId={} ещё выыполняется. Необходимо подождать.", chatId);
+            senderService.sendMessage(responseMapper.toRequest(
+                    BotResponse.post(chatId, "Подождите, предыдущий запрос ещё обрабатывается...")
+            ));
+            return;
+        }
+
+        botUpdateExecutor.submit(() -> {
+           try {
+                globalSemaphore.acquire();
+                try {
+                    executeUpdate(update, chatId);
+                } finally {
+                    globalSemaphore.release();
+                }
+           } catch (InterruptedException e) {
+               Thread.currentThread().interrupt();
+           } catch (Exception e) {
+               log.error("Ошибка при попытке обработать обновление для пользователя userId={}", chatId, e);
+           } finally {
+               activeUsers.remove(chatId);
+           }
+        });
+
+    }
+
+    public void executeUpdate(Update update, Long chatId) {
         try {
             var botResponseList = process(update);
             for (BotResponse botResponse : botResponseList) {
