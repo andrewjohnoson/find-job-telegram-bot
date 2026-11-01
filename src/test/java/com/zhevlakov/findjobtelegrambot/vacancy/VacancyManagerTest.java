@@ -37,6 +37,7 @@ class VacancyManagerTest {
         );
     }
 
+    // Проверка: работает многопоточность
     @Test
     void shouldFetchInParallel_AndSyncBoth() {
         Long userId = 1L;
@@ -62,6 +63,7 @@ class VacancyManagerTest {
         verify(vacancySyncService, times(2)).syncWithDatabase(eq(userId), anyList());
     }
 
+    // Проверка: работает, когда провайдер выкидывает исключение
     @Test
     void shouldNotFailWhenProviderReturnsException() {
         Long userId = 1L;
@@ -76,6 +78,8 @@ class VacancyManagerTest {
         verify(vacancySyncService, times(1)).syncWithDatabase(eq(userId), anyList());
     }
 
+    // Проверка: не создаётся нагрузка конвертацией в сущность Vacancy и сохранением в БД,
+    // если список пуст
     @Test
     void shouldNotCallDatabase_WhenProviderReturnsEmptyList() {
         Long userId = 1L;

@@ -26,7 +26,7 @@ public class HhPlaywrightScrapper extends AbstractPlaywrightScrapper {
 
                 String company = companyElement.text();
 
-                parsedVacancies.add(new VacancyDto(title, link, company, getJobHuntingWebsite(), null, null, null));
+                parsedVacancies.add(new VacancyDto(title, link, company, null, null, getJobHuntingWebsite(), null));
             }
         }
 

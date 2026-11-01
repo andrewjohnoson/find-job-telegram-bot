@@ -52,7 +52,7 @@ public class RemotiveVacancyProvider implements VacancyProvider {
 
         log.info("Был сформирован список DTO-объектов вакансий: {}", vacancyDtoList);
 
-        return vacancyFilter.filterVacancy(vacancyDtoList, null, userId);
+        return vacancyDtoList;
     }
 
     private RemotiveResponse getVacancies(Long userId) {

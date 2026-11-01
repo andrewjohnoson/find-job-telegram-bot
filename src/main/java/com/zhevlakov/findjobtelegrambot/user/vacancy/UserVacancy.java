@@ -6,7 +6,11 @@ import com.zhevlakov.findjobtelegrambot.vacancy.VacancyStatus;
 import jakarta.persistence.*;
 
 @Entity
-@Table(name = "user_vacancy")
+@Table(name = "user_vacancy",
+        uniqueConstraints = @UniqueConstraint(
+                columnNames = {"user_id", "vacancy_id"}
+        )
+)
 public class UserVacancy {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -86,17 +90,10 @@ public class UserVacancy {
 
     @Override
     public String toString() {
-        if (vacancy != null) {
-            if (status.equals(VacancyStatus.FAVOURITE)) {
-                return "⭐" + vacancy;
-            }
-
-            if (status.equals(VacancyStatus.HIDDEN)) {
-                return "\uD83E\uDEE3" + vacancy;
-            }
-
-            return vacancy.toString();
-        }
-        return null;
+        return "UserVacancy{" +
+                "id=" + id +
+                ", status=" + status +
+                ", isViewed=" + isViewed +
+                '}';
     }
 }

@@ -20,15 +20,18 @@ public class VacancyManager {
     private final VacancySyncService vacancySyncService;
 
     private final VacancyMapper vacancyMapper;
+    private final VacancyFilter vacancyFilter;
     private final List<VacancyProvider> providers;
 
     public VacancyManager(
             VacancySyncService vacancySyncService,
             VacancyMapper vacancyMapper,
+            VacancyFilter vacancyFilter,
             List<VacancyProvider> providers
     ) {
         this.vacancySyncService = vacancySyncService;
         this.vacancyMapper = vacancyMapper;
+        this.vacancyFilter = vacancyFilter;
         this.providers = providers;
     }
 
@@ -40,10 +43,14 @@ public class VacancyManager {
                         rateLimiter.acquire();
                         try {
                             List<VacancyDto> vacancyDtoList = provider.fetch(userId);
-                            if (!vacancyDtoList.isEmpty()) {
-                                List<Vacancy> vacancies = vacancyMapper.toDomain(vacancyDtoList);
-                                vacancySyncService.syncWithDatabase(userId, vacancies);
+                            if (vacancyDtoList == null || vacancyDtoList.isEmpty()) {
+                                return;
                             }
+
+                            List<VacancyDto> filteredVacancies =
+                                    vacancyFilter.filterVacancy(vacancyDtoList, null, userId);
+                            List<Vacancy> vacancies = vacancyMapper.toDomain(filteredVacancies);
+                            vacancySyncService.syncWithDatabase(userId, vacancies);
                         } finally {
                             rateLimiter.release();
                         }

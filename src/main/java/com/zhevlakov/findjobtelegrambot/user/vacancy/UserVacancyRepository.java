@@ -70,10 +70,9 @@ public interface UserVacancyRepository extends JpaRepository<UserVacancy, Long> 
             select uv from UserVacancy uv
             where uv.user.userId = :userId
                     and uv.vacancy.id in :vacancyIds
-                    and uv.isViewed = false
             """
     )
-    List<UserVacancy> findUnviewedVacancies(
+    List<UserVacancy> findExistingVacancies(
             @Param("userId") Long userId,
             @Param("vacancyIds") List<Long> vacancyIds
     );
@@ -124,5 +123,5 @@ public interface UserVacancyRepository extends JpaRepository<UserVacancy, Long> 
     );
 
     UserVacancy getUserVacancyByVacancy_Id(Long vacancyId);
-    boolean existsByUser_UserIdAndIdAndStatus(Long userId, Long vacancyId, VacancyStatus status);
+    boolean existsByUser_UserIdAndVacancy_IdAndStatus(Long userId, Long vacancyId, VacancyStatus status);
 }

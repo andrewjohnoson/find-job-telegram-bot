@@ -18,6 +18,11 @@ public class VacancySyncService {
 
     @Transactional
     public void syncWithDatabase(Long userId, List<Vacancy> vacancyDtoList) {
+        if (vacancyDtoList == null || vacancyDtoList.isEmpty()) {
+            log.debug("Список переданных вакансий пуст.");
+            return;
+        }
+
         vacancyService.saveNewVacancies(userId, vacancyDtoList);
         log.info("Вакансии синхронизованы.");
     }

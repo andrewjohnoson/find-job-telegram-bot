@@ -6,6 +6,7 @@ build/
 !**/src/test/**/build/
 .env
 onnx-cache/
+.DS_Store
 
 ### STS ###
 .apt_generated

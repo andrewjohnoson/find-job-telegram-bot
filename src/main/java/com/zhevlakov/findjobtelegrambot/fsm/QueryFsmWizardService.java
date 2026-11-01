@@ -4,6 +4,7 @@ import com.zhevlakov.findjobtelegrambot.keyboard.KeyboardGenerator;
 import com.zhevlakov.findjobtelegrambot.bot.BotResponse;
 import com.zhevlakov.findjobtelegrambot.user.UserEntity;
 import com.zhevlakov.findjobtelegrambot.user.UserService;
+import com.zhevlakov.findjobtelegrambot.user.query.QueryFormatter;
 import com.zhevlakov.findjobtelegrambot.user.query.UserQuery;
 import com.zhevlakov.findjobtelegrambot.user.query.UserQueryService;
 import jakarta.transaction.Transactional;
@@ -25,12 +26,14 @@ public class QueryFsmWizardService {
     private final UserService userService;
     private final UserQueryService queryService;
     private final KeyboardGenerator keyboardGenerator;
+    private final QueryFormatter queryFormatter;
 
     public QueryFsmWizardService(
             UserService userService,
             List<FsmStep> fsmStepList,
             UserQueryService queryService,
-            KeyboardGenerator keyboardGenerator
+            KeyboardGenerator keyboardGenerator,
+            QueryFormatter queryFormatter
     ) {
         this.steps = fsmStepList.stream()
                 .collect(Collectors.toMap(
@@ -42,6 +45,7 @@ public class QueryFsmWizardService {
         this.userService = userService;
         this.queryService = queryService;
         this.keyboardGenerator = keyboardGenerator;
+        this.queryFormatter = queryFormatter;
     }
 
     @Transactional
@@ -59,7 +63,7 @@ public class QueryFsmWizardService {
 
     public BotResponse confirm(Long chatId) {
         var keyboard = keyboardGenerator.getStartCommandKeyboard();
-        var message = queryService.getByChatId(chatId).toString();
+        var message = queryFormatter.outputUserQuery(queryService.getByChatId(chatId));
         return BotResponse.post(chatId, message, keyboard, true);
     }
 

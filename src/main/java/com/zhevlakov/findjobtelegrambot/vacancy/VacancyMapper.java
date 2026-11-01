@@ -17,12 +17,14 @@ public class VacancyMapper {
     public List<Vacancy> toDomain(List<VacancyDto> vacancyDtoList) {
         return vacancyDtoList.stream()
                 .map(dto -> {
+                    String fixedTitle = vacancyFormatter.parseHtml(dto.title());
                     String fixedDescription = vacancyFormatter.parseHtml(dto.description());
+                    String fixedCompany = vacancyFormatter.parseHtml(dto.company());
 
                     Vacancy vacancy = new Vacancy();
-                    vacancy.setTitle(dto.title());
+                    vacancy.setTitle(fixedTitle);
                     vacancy.setDescription(fixedDescription);
-                    vacancy.setCompany(dto.company());
+                    vacancy.setCompany(fixedCompany);
                     vacancy.setSalary(dto.salary());
                     vacancy.setUrl(dto.url());
                     vacancy.setPublicationDate(dto.publicationDate());

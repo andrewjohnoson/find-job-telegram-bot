@@ -196,17 +196,19 @@ public class Vacancy {
 
     @Override
     public String toString() {
-        StringJoiner sj = new StringJoiner("\n", "", ".");
-
-        if (title != null && !title.isBlank()) sj.add("<b>" + title + "</b>");
-        if (company != null && !company.isBlank()) sj.add("<i>" + company + "</i>");
-        if (description != null && !description.isBlank()) sj.add(description);
-        if (city != null && !city.isBlank()) sj.add("<i>Город:</i> " + city);
-        if (experience != null && !experience.isBlank()) sj.add("<i>Опыт работы:</i> " + experience);
-        if (workFormat != null && !workFormat.isBlank()) sj.add("<i>Формат работы:</i> " + workFormat);
-        if (employmentType != null && !employmentType.isBlank()) sj.add("<i>Тип занятости:</i> " + employmentType);
-        if (salary != null && !salary.isBlank()) sj.add("<i>Зарплата от:</i> " + salary);
-
-        return sj.toString();
+        return "Vacancy{" +
+                "creationDate=" + creationDate +
+                ", publicationDate=" + publicationDate +
+                ", url='" + url + '\'' +
+                ", workFormat='" + workFormat + '\'' +
+                ", salary='" + salary + '\'' +
+                ", experience='" + experience + '\'' +
+                ", employmentType='" + employmentType + '\'' +
+                ", city='" + city + '\'' +
+                ", company='" + company + '\'' +
+                ", description='" + description + '\'' +
+                ", title='" + title + '\'' +
+                ", id=" + id +
+                '}';
     }
 }

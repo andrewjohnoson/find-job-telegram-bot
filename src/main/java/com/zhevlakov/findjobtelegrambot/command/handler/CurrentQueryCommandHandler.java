@@ -5,6 +5,7 @@ import com.zhevlakov.findjobtelegrambot.bot.BotResponse;
 import com.zhevlakov.findjobtelegrambot.command.CommandHandler;
 import com.zhevlakov.findjobtelegrambot.command.CommandHandlerName;
 import com.zhevlakov.findjobtelegrambot.user.UserService;
+import com.zhevlakov.findjobtelegrambot.user.query.QueryFormatter;
 import com.zhevlakov.findjobtelegrambot.user.query.UserQueryService;
 import org.springframework.stereotype.Component;
 
@@ -14,13 +15,16 @@ import java.util.List;
 public class CurrentQueryCommandHandler implements CommandHandler {
     private final UserService userService;
     private final UserQueryService queryService;
+    private final QueryFormatter queryFormatter;
 
     public CurrentQueryCommandHandler(
             UserService userService,
-            UserQueryService queryService
+            UserQueryService queryService,
+            QueryFormatter queryFormatter
     ) {
         this.userService = userService;
         this.queryService = queryService;
+        this.queryFormatter = queryFormatter;
     }
 
     @Override
@@ -37,7 +41,7 @@ public class CurrentQueryCommandHandler implements CommandHandler {
 
         var query = queryService.getByChatId(chatId);
 
-        String queryText = query.toString();
+        String queryText = queryFormatter.outputUserQuery(query);
         if (queryText == null || queryText.isEmpty() || queryText.equals(".")) {
             return BotResponse.asList(BotResponse.post(chatId, "Пользователь не имеет запроса"));
         }

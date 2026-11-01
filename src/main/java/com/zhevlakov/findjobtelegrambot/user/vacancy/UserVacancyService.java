@@ -45,7 +45,7 @@ public class UserVacancyService {
     }
 
     public boolean hasStatus(Long userId, Long vacancyId, VacancyStatus status) {
-        return userVacancyRepository.existsByUser_UserIdAndIdAndStatus(userId, vacancyId, status);
+        return userVacancyRepository.existsByUser_UserIdAndVacancy_IdAndStatus(userId, vacancyId, status);
     }
 
     public List<UserVacancy> getUserVacanciesByStatus(
@@ -71,7 +71,7 @@ public class UserVacancyService {
         List<Long> vacancyIds = vacancies.stream().map(Vacancy::getId).toList();
 
         List<UserVacancy> existingUserVacancyList = userVacancyRepository.
-                findUnviewedVacancies(userId, vacancyIds);
+                findExistingVacancies(userId, vacancyIds);
 
         Set<Long> existingVacancyIds = existingUserVacancyList.stream()
                 .map(vacancy -> vacancy.getVacancy().getId())
@@ -98,7 +98,7 @@ public class UserVacancyService {
 
         if (!newVacancies.isEmpty()) {
             userVacancyRepository.saveAll(newVacancies);
-            log.info("Вакансии сохранены для пользователя = {}", userId);
+            log.info("Для пользователя userId={} сохранено {} новых вакансий", userId, newVacancies.size());
         }
     }
 
@@ -141,7 +141,7 @@ public class UserVacancyService {
 
         userVacancyRepository.markAsViewed(userVacancyIds);
 
-        log.info("Вакансии, которые были помечены прочитанными: {}", userVacancyList);
+        log.info("Помечены прочитанными вакансии (ids): {}", userVacancyIds);
     }
 
     private Pageable getPager(VacancySearchFilter filter) {

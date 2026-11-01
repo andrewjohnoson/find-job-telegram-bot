@@ -62,7 +62,7 @@ public class ArbeitnowVacancyProvider implements VacancyProvider {
             return null;
         }
 
-        return vacancyFilter.filterVacancy(vacancyDtoList, null, userId);
+        return vacancyDtoList;
     }
 
     private ArbeitnowResponse getVacancies(int page) {

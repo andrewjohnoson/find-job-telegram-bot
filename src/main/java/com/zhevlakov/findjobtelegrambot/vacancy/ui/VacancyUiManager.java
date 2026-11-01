@@ -6,6 +6,7 @@ import com.zhevlakov.findjobtelegrambot.callback.code.InlineDataCode;
 import com.zhevlakov.findjobtelegrambot.keyboard.KeyboardButtonContent;
 import com.zhevlakov.findjobtelegrambot.user.vacancy.UserVacancy;
 import com.zhevlakov.findjobtelegrambot.user.vacancy.UserVacancyService;
+import com.zhevlakov.findjobtelegrambot.vacancy.VacancyFormatter;
 import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,26 +18,31 @@ import java.util.List;
 public class VacancyUiManager {
     private final VacancyResponseFactory responseFactory;
     private final UserVacancyService userVacancyService;
+    private final VacancyFormatter vacancyFormatter;
     private final Logger log = LoggerFactory.getLogger(VacancyUiManager.class);
 
     public VacancyUiManager(
             VacancyResponseFactory responseFactory,
-            UserVacancyService userVacancyService
+            UserVacancyService userVacancyService,
+            VacancyFormatter vacancyFormatter
     ) {
         this.responseFactory = responseFactory;
         this.userVacancyService = userVacancyService;
+        this.vacancyFormatter = vacancyFormatter;
     }
 
     @Transactional
     public List<BotResponse> outputVacancies(Long userId) {
         List<UserVacancy> userVacancyList = userVacancyService.getNewUserVacancies(userId);
-        log.info("Выводимые вакансии: {}", userVacancyList);
 
         // Проверка: есть есть ли в списке вакансии
         if (userVacancyList == null || userVacancyList.isEmpty()) {
             log.info("Все вакансии уже показаны для пользователя id={}.", userId);
             return BotResponse.asList(BotResponse.post(userId, "Все вакансии уже показаны."));
         }
+
+        log.info("Для пользователя userId={} выводится {} вакансий.", userId, userVacancyList.size());
+        log.debug("Выводимые вакансии: {}", userVacancyList);
 
         // Добавляются кнопки "В избранное" и "Скрыть"
         return responseFactory.buildResponse(userId, userVacancyList,
