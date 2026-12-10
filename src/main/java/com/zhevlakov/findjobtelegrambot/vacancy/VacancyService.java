@@ -46,7 +46,7 @@ public class VacancyService {
     }
 
     public void saveNewVacancies(Long userId, List<Vacancy> vacancies) {
-        if (vacancies == null) {
+        if (vacancies == null || vacancies.isEmpty()) {
             return;
         }
 

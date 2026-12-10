@@ -25,6 +25,8 @@ class VacancyManagerTest {
     private VacancyMapper vacancyMapper;
     @Mock
     private VacancySyncService vacancySyncService;
+    @Mock
+    private VacancyFilter vacancyFilter;
 
     private VacancyManager vacancyManager;
 
@@ -33,6 +35,7 @@ class VacancyManagerTest {
         vacancyManager = new VacancyManager(
                 vacancySyncService,
                 vacancyMapper,
+                vacancyFilter,
                 List.of(remotiveVacancyProvider, arbeitnowVacancyProvider)
         );
     }
@@ -65,7 +68,7 @@ class VacancyManagerTest {
 
     // Проверка: работает, когда провайдер выкидывает исключение
     @Test
-    void shouldNotFailWhenProviderReturnsException() {
+    void shouldNotFail_WhenProviderReturnsException() {
         Long userId = 1L;
         when(remotiveVacancyProvider.fetch(userId)).thenThrow(new RuntimeException("Сайт упал."));
         when(arbeitnowVacancyProvider.fetch(userId)).thenAnswer(_ ->
@@ -89,6 +92,73 @@ class VacancyManagerTest {
 
         vacancyManager.fetch(userId);
 
+        verify(vacancyMapper, never()).toDomain(anyList());
+        verify(vacancySyncService, never()).syncWithDatabase(eq(userId), anyList());
+    }
+
+    // Проверяет, что фильтрация работает корректно и если вакансию выкинута, то она и не попадёт в метод маппера
+    @Test
+    void shouldReturnSecondVacancy() {
+        Long userId = 1L;
+
+        VacancyDto vacancyDto1 = new VacancyDto("title1", "url1", "company1", "description1",
+                "salary1", null, null);
+        VacancyDto vacancyDto2 = new VacancyDto("title2", "url2", "company2", "description2",
+                    "salary2", null, null);
+
+        List<VacancyDto> vacancyDtoList = List.of(vacancyDto1, vacancyDto2);
+
+        when(remotiveVacancyProvider.fetch(userId)).
+                thenReturn(vacancyDtoList);
+        when(arbeitnowVacancyProvider.fetch(userId)).thenReturn(List.of());
+
+        when(vacancyFilter.filterVacancy(vacancyDtoList, null, userId)).
+                thenReturn(List.of(vacancyDto2));
+
+        Vacancy vacancy2 = new Vacancy();
+        when(vacancyMapper.toDomain(List.of(vacancyDto2))).thenReturn(List.of(vacancy2));
+
+        vacancyManager.fetch(userId);
+
+        verify(vacancyMapper).toDomain(List.of(vacancyDto2));
+        verify(vacancySyncService).syncWithDatabase(userId, List.of(vacancy2));
+    }
+
+    // Проверяет, что если провайдер выкидывает исключение, то данные других провайдеров сохраняются
+    @Test
+    void shouldWorkCorrect_WhenHasException() {
+        Long userId = 1L;
+
+        VacancyDto dto = new VacancyDto("title1", "url1", "company1", "description1",
+                "salary1", null, null);
+
+        List<VacancyDto> dtoList = List.of(dto);
+
+        when(remotiveVacancyProvider.fetch(userId)).thenThrow(new RuntimeException("Провайдер не сработал."));
+        when(arbeitnowVacancyProvider.fetch(userId)).thenReturn(dtoList);
+
+        when(vacancyFilter.filterVacancy(dtoList, null, userId)).
+                thenReturn(dtoList);
+
+        Vacancy vacancy = new Vacancy();
+        when(vacancyMapper.toDomain(dtoList)).thenReturn(List.of(vacancy));
+
+        vacancyManager.fetch(userId);
+
+        verify(vacancySyncService).syncWithDatabase(userId, List.of(vacancy));
+    }
+
+    // Проверяет, что фильтер не вызывается, когда провайдер возвращает пустой список
+    @Test
+    void shouldNotCallFilterAndMapperAndSavingWhenEmpty() {
+        Long userId = 1L;
+
+        when(arbeitnowVacancyProvider.fetch(userId)).thenReturn(Collections.emptyList());
+        when(remotiveVacancyProvider.fetch(userId)).thenReturn(Collections.emptyList());
+
+        vacancyManager.fetch(userId);
+
+        verify(vacancyFilter, never()).filterVacancy(anyList(), eq(null), eq(userId));
         verify(vacancyMapper, never()).toDomain(anyList());
         verify(vacancySyncService, never()).syncWithDatabase(eq(userId), anyList());
     }
