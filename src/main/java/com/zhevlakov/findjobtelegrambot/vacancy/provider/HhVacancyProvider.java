@@ -15,8 +15,6 @@ import java.util.List;
 
 @Component
 public class HhVacancyProvider implements VacancyProvider{
-    private final RestClient restClient = RestClient.create();
-    private final Logger log = LoggerFactory.getLogger(HhVacancyProvider.class);
     private final HhPlaywrightScrapper hhPlaywrightScrapper;
     private final HhQueryBuilder hhQueryBuilder;
     private final UserQueryService userQueryService;
@@ -36,8 +34,6 @@ public class HhVacancyProvider implements VacancyProvider{
         UserQuery userQuery = userQueryService.getByChatId(userId);
         String query = hhQueryBuilder.buildQuery(userQuery).toString();
         String userVacancySelector = "[data-qa=\"vacancy-serp__vacancy\"]";
-
-
 
         return hhPlaywrightScrapper.fetchVacancies(query, userVacancySelector);
     }

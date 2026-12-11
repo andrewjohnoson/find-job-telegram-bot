@@ -20,14 +20,11 @@ import java.util.stream.IntStream;
 public class ArbeitnowVacancyProvider implements VacancyProvider {
     private final Logger log = LoggerFactory.getLogger(ArbeitnowVacancyProvider.class);
     private final RestClient restClient;
-    private final VacancyFilter vacancyFilter;
     private final ArbeitnowMapper arbeitnowMapper;
 
     public ArbeitnowVacancyProvider(
-            VacancyFilter vacancyFilter,
             ArbeitnowMapper arbeitnowMapper
     ) {
-        this.vacancyFilter = vacancyFilter;
         this.arbeitnowMapper = arbeitnowMapper;
         this.restClient = RestClient.builder()
                 .baseUrl("https://www.arbeitnow.com/api")

@@ -1,0 +1,10 @@
+{
+  "data": [
+    {
+      "title": "Java Developer",
+      "description": "Разработка backend-сервисов",
+      "url": "https://example.com/jobs/java-developer",
+      "company_name": "Example GmbH"
+    }
+  ]
+}

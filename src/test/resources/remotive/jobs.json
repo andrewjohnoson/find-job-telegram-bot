@@ -1,0 +1,12 @@
+{
+  "job-count": 1,
+  "jobs": [
+    {
+      "title": "Java Developer",
+      "url": "https://example.com/jobs/java-developer",
+      "description": "Development of backend services",
+      "company_name": "Example GmbH",
+      "publication_date": "2026-12-01T10:30:00"
+    }
+  ]
+}
