@@ -1,14 +1,23 @@
 package com.zhevlakov.findjobtelegrambot.fsm;
 
+import com.pengrad.telegrambot.model.Chat;
+import com.pengrad.telegrambot.model.Message;
+import com.pengrad.telegrambot.model.Update;
+import com.pengrad.telegrambot.model.request.InlineKeyboardMarkup;
 import com.zhevlakov.findjobtelegrambot.bot.BotResponse;
+import com.zhevlakov.findjobtelegrambot.bot.UpdateHandler;
+import com.zhevlakov.findjobtelegrambot.command.CommandDispatcher;
+import com.zhevlakov.findjobtelegrambot.command.handler.CancelCommandHandler;
 import com.zhevlakov.findjobtelegrambot.fsm.steps.AskEmploymentTypeFsmStep;
 import com.zhevlakov.findjobtelegrambot.fsm.steps.AskSalaryFsmStep;
 import com.zhevlakov.findjobtelegrambot.keyboard.KeyboardGenerator;
 import com.zhevlakov.findjobtelegrambot.user.UserEntity;
+import com.zhevlakov.findjobtelegrambot.user.UserRepository;
 import com.zhevlakov.findjobtelegrambot.user.UserService;
 import com.zhevlakov.findjobtelegrambot.user.query.QueryFormatter;
 import com.zhevlakov.findjobtelegrambot.user.query.UserQuery;
 import com.zhevlakov.findjobtelegrambot.user.query.UserQueryService;
+import com.zhevlakov.findjobtelegrambot.user.query.UserQueryValidator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -16,20 +25,21 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.util.Optional;
 
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class QueryFsmWizardServiceTest {
 
-    @Mock
-    private UserService userService;
+    private static final Long CHAT_ID = 1L;
 
     @Mock
-    private AskSalaryFsmStep salaryStep;
-
-    @Mock
-    private AskEmploymentTypeFsmStep askEmploymentTypeStep;
+    private UserRepository userRepository;
 
     @Mock
     private UserQueryService queryService;
@@ -40,66 +50,83 @@ class QueryFsmWizardServiceTest {
     @Mock
     private QueryFormatter queryFormatter;
 
+    private UserService userService;
     private QueryFsmWizardService wizardService;
+    private AskEmploymentTypeFsmStep employmentStep;
+    private UserEntity user;
+    private UserQuery query;
 
     @BeforeEach
     void setUp() {
-        when(salaryStep.currentState()).thenCallRealMethod();
-        when(salaryStep.inputType()).thenCallRealMethod();
-        when(salaryStep.nextState()).thenCallRealMethod();
-        when(salaryStep.validator()).thenReturn(s -> s.matches("^[0-9]+(-[0-9]+)?$"));
+        query = new UserQuery();
+        query.setSalary("1000");
+        user = new UserEntity(CHAT_ID, null, FsmStates.ASK_SALARY, query);
+        when(userRepository.findById(CHAT_ID)).thenReturn(Optional.of(user));
 
-        when(askEmploymentTypeStep.currentState()).thenCallRealMethod();
-        when(askEmploymentTypeStep.responseMessage()).thenCallRealMethod();
-        when(askEmploymentTypeStep.inputType()).thenCallRealMethod();
-
+        userService = new UserService(userRepository);
+        var salaryStep = new AskSalaryFsmStep(new UserQueryValidator(queryService));
+        employmentStep = new AskEmploymentTypeFsmStep(queryService);
         wizardService = new QueryFsmWizardService(
-                userService,
-                List.of(salaryStep, askEmploymentTypeStep),
-                queryService,
-                keyboardGenerator,
-                queryFormatter
+                userService, List.of(salaryStep, employmentStep), queryService,
+                keyboardGenerator, queryFormatter
         );
     }
 
-    // Проверяет, что FSM валидирует данные
     @Test
-    void shouldStayOnSalaryStep() {
-        Long userId = 1L;
-        Long userQueryId = 2L;
-        UserQuery userQuery = new UserQuery(userQueryId, null, null, null, null);
-        UserEntity user = new UserEntity(userId, null, FsmStates.ASK_SALARY, userQuery);
-        UserEntity userNextState = new UserEntity(userId, null, FsmStates.ASK_WORK_FORMAT, userQuery);
-        when(userService.getUserById(userId)).thenReturn(user);
+    void shouldStayOnSalaryStepAfterInvalidInputAndAdvanceAfterCorrection() {
+        var invalidResponse = wizardService.processUsualInput(CHAT_ID, "1200.50");
 
-        when(userService.changeUserState(user, salaryStep.nextState())).thenReturn(null);
+        assertEquals(BotResponse.error(CHAT_ID, "Введены невалидные данные."), invalidResponse);
+        assertEquals(FsmStates.ASK_SALARY, user.getState());
+        assertEquals("1000", query.getSalary());
+        verifyNoInteractions(queryService);
 
-        try (var botResponseMock = mockStatic(BotResponse.class, CALLS_REAL_METHODS)) {
-            wizardService.processUsualInput(userId, "1200.50");
-            botResponseMock.verify(() ->
-                    BotResponse.error(userId, "Введены невалидные данные."));
-        }
+        when(queryService.getByChatId(CHAT_ID)).thenReturn(query);
+        var nextKeyboard = new InlineKeyboardMarkup();
+        when(keyboardGenerator.buildInlineKeyboard(employmentStep, CHAT_ID)).thenReturn(nextKeyboard);
 
-        when(queryService.getByChatId(userId)).thenReturn(userQuery);
-        doNothing().when(salaryStep).setProperty(userQuery, "1200-1400");
-        when(queryService.updateQuery(userQuery)).thenReturn(null);
-        when(userService.changeUserState(user, salaryStep.nextState())).then(invocation -> {
-            UserEntity testingUser = invocation.getArgument(0);
-            FsmStates nextState = invocation.getArgument(1);
-            testingUser.setState(nextState);
-            return null;
-        });
+        var validResponse = wizardService.processUsualInput(CHAT_ID, "1200-1400");
 
-        when(keyboardGenerator.buildInlineKeyboard(askEmploymentTypeStep, userNextState.getUserId())).thenReturn(null);
-
-        try (var botResponseMock = mockStatic(BotResponse.class, CALLS_REAL_METHODS)) {
-            wizardService.processUsualInput(userId, "1200-1400");
-            botResponseMock.verify(() ->
-                    BotResponse.post(userNextState.getUserId(), askEmploymentTypeStep.responseMessage(), null,
-                            true, false)
-                    );
-        }
+        assertEquals(FsmStates.ASK_EMPLOYMENT_TYPE, user.getState());
+        assertEquals("1200-1400", query.getSalary());
+        verify(queryService).updateQuery(query);
+        assertEquals(BotResponse.post(CHAT_ID, "Выберите тип занятости", nextKeyboard, true, false),
+                validResponse);
     }
 
+    @Test
+    void shouldTreatNextMessageAsOrdinaryTextAfterCancel() {
+        when(userRepository.existsById(CHAT_ID)).thenReturn(true);
+        when(userRepository.existsByUserIdAndState(CHAT_ID, FsmStates.FREE))
+                .thenAnswer(_ -> user.getState() == FsmStates.FREE);
+        var cancelHandler = new CancelCommandHandler(userService, keyboardGenerator, wizardService);
+        var commandDispatcher = new CommandDispatcher(List.of(cancelHandler), userService);
+        var updateHandler = new UpdateHandler(
+                null, commandDispatcher, null, userService, new FsmDispatcher(wizardService), null, null
+        );
 
+        var cancelResponses = updateHandler.process(messageUpdate("/cancel"));
+
+        assertEquals("Создание запроса отменено.", cancelResponses.getFirst().text());
+        assertEquals(FsmStates.FREE, user.getState());
+        verify(userRepository).save(user);
+
+        var nextResponses = updateHandler.process(messageUpdate("1200-1400"));
+
+        assertEquals(List.of(BotResponse.post(CHAT_ID, "Рядовое сообщение.")), nextResponses);
+        assertEquals(FsmStates.FREE, user.getState());
+        assertEquals("1000", query.getSalary());
+        verifyNoInteractions(queryService);
+    }
+
+    private Update messageUpdate(String text) {
+        var chat = mock(Chat.class);
+        when(chat.id()).thenReturn(CHAT_ID);
+        var message = mock(Message.class);
+        when(message.chat()).thenReturn(chat);
+        when(message.text()).thenReturn(text);
+        var update = mock(Update.class);
+        when(update.message()).thenReturn(message);
+        return update;
+    }
 }
