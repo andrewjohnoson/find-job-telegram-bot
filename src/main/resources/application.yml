@@ -13,7 +13,7 @@ spring:
       - classpath:vacancies.yml
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
     show-sql: true
   ai:
     embedding:
