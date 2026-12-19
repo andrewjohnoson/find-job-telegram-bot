@@ -104,4 +104,6 @@ class UserVacancyServiceTest {
         assertEquals(VacancyStatus.FREE, userVacancy.getStatus());
     }
 
+
+
 }
