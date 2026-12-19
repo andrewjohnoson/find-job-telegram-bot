@@ -19,7 +19,9 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 @DataJpaTest
 @Testcontainers
@@ -149,6 +151,75 @@ public class UserVacancyServiceIntegrationTest {
 
         assertEquals(0, firstUserVacancyList.size());
         assertEquals(1, secondUserVacancyList.size());
+    }
+
+    // проверяет, что непросмотренные вакансии возваращаются и помечаются просмотренными
+    @Test
+    void shouldReturnNewestUnviewedVacanciesAndMarkThemAsViewed() {
+        Long userId = 1L;
+        Long otherUserId = 2L;
+        int vacancyLimit = 5;
+
+        UserEntity user = userService.createNewUser(userId, "test1");
+        UserEntity otherUser = userService.createNewUser(otherUserId, "test2");
+
+        assertEquals(2, userRepository.count());
+
+        LocalDateTime date = LocalDateTime.of(2026, 12, 19, 12, 0);
+
+        List<Long> expectedIds = new ArrayList<>();
+
+        for (int i = 0; i < 6; i++) {
+            UserVacancy uv = saveUserVacancy(user, VacancyStatus.FREE, false, date.minusDays(i));
+            expectedIds.add(uv.getId());
+        }
+
+        Long viewedId = saveUserVacancy(user, VacancyStatus.FREE, true, date.plusDays(1)).getId();
+
+        Long hiddenId = saveUserVacancy(user, VacancyStatus.HIDDEN, false, date.plusDays(3)).getId();
+
+        Long otherUserVacancyId = saveUserVacancy(otherUser, VacancyStatus.FREE, false, date.plusDays(5)).getId();
+
+        assertEquals(9, userVacancyRepository.count());
+
+        entityManager.flush();
+        entityManager.clear();
+
+        List<UserVacancy> firstAttemptUserVacancies = userVacancyService.getNewUserVacancies(userId);
+        List<Long> firstAttemptIds = firstAttemptUserVacancies.stream()
+                .map(UserVacancy::getId)
+                .toList();
+        assertEquals(expectedIds.subList(0, vacancyLimit), firstAttemptIds);
+
+        List<UserVacancy> secondAttemptUserVacancies = userVacancyService.getNewUserVacancies(userId);
+        List<Long> secondAttemptIds = secondAttemptUserVacancies.stream()
+                .map(UserVacancy::getId)
+                .toList();
+        assertEquals(List.of(expectedIds.getLast()), secondAttemptIds);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        List<UserVacancy> issuedVacancies = userVacancyRepository.findAllById(expectedIds);
+        assertEquals(expectedIds.size(), issuedVacancies.size());
+        issuedVacancies.forEach(uv -> assertEquals(true, uv.getViewed()));
+
+        assertEquals(true, userVacancyRepository.findById(viewedId).orElseThrow().getViewed());
+        assertEquals(false, userVacancyRepository.findById(hiddenId).orElseThrow().getViewed());
+        assertEquals(false, userVacancyRepository.findById(otherUserVacancyId).orElseThrow().getViewed());
+    }
+
+    private UserVacancy saveUserVacancy(UserEntity user, VacancyStatus status, Boolean isViewed, LocalDateTime publicationDate) {
+        Vacancy vacancy = new Vacancy();
+        vacancy.setTitle("Java Developer");
+        vacancy.setCompany("BigTech");
+        vacancy.setPublicationDate(publicationDate);
+        vacancy.setUrl("https://example.com/" + UUID.randomUUID());
+
+        vacancy = vacancyRepository.save(vacancy);
+
+        return userVacancyRepository.save(
+                new UserVacancy(null, user, vacancy, status, isViewed));
     }
 
 }

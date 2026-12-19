@@ -107,7 +107,7 @@ public class UserVacancyService {
         List<UserVacancy> newUserVacancies =
                 userVacancyRepository.getLimitedUserVacanciesByStatus(
                         userId, VacancyStatus.FREE, VACANCY_AMOUNT_LIMIT);
-        makeVacanciesViewed(newUserVacancies);
+        makeVacanciesViewed(newUserVacancies, userId);
         return newUserVacancies;
     }
 
@@ -116,7 +116,7 @@ public class UserVacancyService {
         List<UserVacancy> favouriteUserVacancies =
                 userVacancyRepository.getLimitedUserVacanciesByStatus(
                         userId, VacancyStatus.FAVOURITE, VACANCY_AMOUNT_LIMIT);
-        makeVacanciesViewed(favouriteUserVacancies);
+        makeVacanciesViewed(favouriteUserVacancies, userId);
         return favouriteUserVacancies;
     }
 
@@ -134,14 +134,13 @@ public class UserVacancyService {
         makeVisible(userId, vacancyId);
     }
 
-    private void makeVacanciesViewed(List<UserVacancy> userVacancyList) {
-        List<Long> userVacancyIds = userVacancyList.stream()
-                .map(UserVacancy::getId)
+    private void makeVacanciesViewed(List<UserVacancy> userVacancyList, Long userId) {
+        userVacancyList.forEach(uv -> uv.setViewed(true));
+        List<Long> uvIds = userVacancyList.stream()
+                .map(uv -> uv.getVacancy().getId())
                 .toList();
 
-        userVacancyRepository.markAsViewed(userVacancyIds);
-
-        log.info("Помечены прочитанными вакансии (ids): {}", userVacancyIds);
+        log.info("Помечены прочитанными вакансии для пользователя {} (ids): {}", userId, uvIds);
     }
 
     private Pageable getPager(VacancySearchFilter filter) {

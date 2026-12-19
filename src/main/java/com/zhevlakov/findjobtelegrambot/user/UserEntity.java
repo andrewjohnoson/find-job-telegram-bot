@@ -43,7 +43,7 @@ public class UserEntity {
         this.userQuery = userQuery;
     }
 
-    public void setUserRequest(UserQuery userQuery) {
+    public void setUserQuery(UserQuery userQuery) {
         this.userQuery = userQuery;
         userQuery.setUserEntity(this);
     }
@@ -77,7 +77,7 @@ public class UserEntity {
         return state;
     }
 
-    public UserQuery getUserRequest() {
+    public UserQuery getUserQuery() {
         return userQuery;
     }
 }

@@ -73,6 +73,26 @@ public class UserQuery {
         this.userEntity = userEntity;
     }
 
+    public UserQuery(
+            Long id,
+            String position,
+            Set<Experience> experienceList,
+            String city,
+            Set<WorkFormat> workFormatList,
+            String salary,
+            Set<EmploymentType> employmentTypeList,
+            UserEntity userEntity
+    ) {
+        this.id = id;
+        this.position = position;
+        this.experienceList = experienceList;
+        this.city = city;
+        this.workFormatList = workFormatList;
+        this.salary = salary;
+        this.employmentTypeList = employmentTypeList;
+        this.userEntity = userEntity;
+    }
+
     public void setId(Long id) {
         this.id = id;
     }

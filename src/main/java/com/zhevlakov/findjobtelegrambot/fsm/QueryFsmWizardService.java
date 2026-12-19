@@ -53,8 +53,8 @@ public class QueryFsmWizardService {
         var user = userService.getUserById(chatId);
         user.setState(FsmStates.ASK_POSITION);
 
-        if (user.getUserRequest() == null) {
-            user.setUserRequest(new UserQuery());
+        if (user.getUserQuery() == null) {
+            user.setUserQuery(new UserQuery());
         }
 
         userService.updateUser(user);
