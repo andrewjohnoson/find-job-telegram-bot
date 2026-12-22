@@ -39,10 +39,4 @@ class FindJobTelegramBotApplicationTests {
     @Test
     void contextLoads() {
     }
-
-
-    @Test
-    void testCiWithFailedTest() {
-        fail();
-    }
 }
