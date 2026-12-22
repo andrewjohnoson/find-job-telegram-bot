@@ -11,6 +11,8 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import java.util.concurrent.ExecutorService;
 
 @SpringBootTest
@@ -38,4 +40,9 @@ class FindJobTelegramBotApplicationTests {
     void contextLoads() {
     }
 
+
+    @Test
+    void testCiWithFailedTest() {
+        fail();
+    }
 }
