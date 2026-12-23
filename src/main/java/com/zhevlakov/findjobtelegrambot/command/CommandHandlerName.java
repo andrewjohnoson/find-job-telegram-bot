@@ -1,12 +1,12 @@
 package com.zhevlakov.findjobtelegrambot.command;
 
 public enum CommandHandlerName {
-    START("/start"),
-    CANCEL("/cancel"),
+    START("/start", "Начать работу с ботом"),
+    CANCEL("/cancel", "Отменить создание запроса"),
     TEST("/test"),
-    SHOW_CANCELLED("/show_cancelled"),
-    COMMANDS("/commands"),
-    MENU("/menu"),
+    SHOW_CANCELLED("/show_cancelled", "Показать скрытые вакансии"),
+    COMMANDS("/commands", "Показать список команд"),
+    MENU("/menu", "Открыть главное меню"),
     NEW_QUERY("Новый запрос"),
     CURRENT_QUERY("Показать текущий запрос"),
     FAVOURITE("Избранное"),
@@ -14,12 +14,22 @@ public enum CommandHandlerName {
     STOP_NOTIFICATIONS("Перестать искать");
 
     private final String commandName;
+    private final String description;
 
     CommandHandlerName(String commandName) {
+        this(commandName, null);
+    }
+
+    CommandHandlerName(String commandName, String description) {
+        this.description = description;
         this.commandName = commandName;
     }
 
     public String commandName() {
         return commandName;
+    }
+
+    public String description() {
+        return description;
     }
 }

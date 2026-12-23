@@ -8,21 +8,19 @@ import org.springframework.stereotype.Component;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.StringJoiner;
+import java.util.stream.Collectors;
 
 @Component
 public class CommandsCommandHandler implements CommandHandler {
     @Override
     public List<BotResponse> handle(Message message) {
         var userId = message.chat().id();
-        StringJoiner sj = new StringJoiner("\n");
-        Arrays.stream(CommandHandlerName.values())
-                .forEach(commandName -> {
-                    if (commandName.commandName().startsWith("/")) {
-                        sj.add(commandName.commandName());
-                    }
-                });
-        return List.of(BotResponse.post(userId, sj.toString()));
+        var text = Arrays.stream(CommandHandlerName.values())
+                .filter(command -> command.description() != null)
+                .map(command -> "%s — %s".formatted(command.commandName(), command.description()))
+                .collect(Collectors.joining("\n"));
+
+        return List.of(BotResponse.post(userId, text));
     }
 
     @Override
