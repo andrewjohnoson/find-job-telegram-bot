@@ -2,6 +2,7 @@ package com.zhevlakov.findjobtelegrambot.user;
 
 import com.zhevlakov.findjobtelegrambot.fsm.FsmStates;
 import jakarta.persistence.EntityNotFoundException;
+import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -26,6 +27,31 @@ public class UserService {
     public UserEntity getUserById(Long chatId) {
         return userRepository.findById(chatId)
                 .orElseThrow(() -> new EntityNotFoundException("Нет элемента с chatId=" + chatId));
+    }
+
+    public boolean isSearching(Long userId) {
+        return Boolean.TRUE.equals(userRepository.isSearching(userId));
+    }
+
+    @Transactional
+    public UserSearchStatus startSearching(Long userId) {
+        var user = getUserById(userId);
+        if (user.getState().isEditingQuery()) {
+            return UserSearchStatus.EDITING_QUERY;
+        }
+        if (user.getState() == FsmStates.WATCH_FAVOURITE) {
+            user.setState(FsmStates.FREE);
+        }
+        var query = user.getUserQuery();
+        if (query == null || !query.hasPosition()) {
+            return UserSearchStatus.NO_QUERY;
+        }
+        return userRepository.updateSearching(userId, true) > 0
+                ? UserSearchStatus.STARTED : UserSearchStatus.ALREADY_SEARCHING;
+    }
+
+    public boolean stopSearching(Long userId) {
+        return userRepository.updateSearching(userId, false) > 0;
     }
 
     public boolean haveUser(Long chatId) {

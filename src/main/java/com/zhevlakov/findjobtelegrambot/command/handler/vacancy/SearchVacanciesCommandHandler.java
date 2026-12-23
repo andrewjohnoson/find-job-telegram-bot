@@ -4,34 +4,22 @@ import com.pengrad.telegrambot.model.Message;
 import com.zhevlakov.findjobtelegrambot.bot.BotResponse;
 import com.zhevlakov.findjobtelegrambot.command.CommandHandler;
 import com.zhevlakov.findjobtelegrambot.command.CommandHandlerName;
-import com.zhevlakov.findjobtelegrambot.fsm.FsmStates;
-import com.zhevlakov.findjobtelegrambot.user.UserService;
-import com.zhevlakov.findjobtelegrambot.vacancy.ui.VacancyUiManager;
+import com.zhevlakov.findjobtelegrambot.command.handler.ContinueSearchingCommandHandler;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 
 @Component
 public class SearchVacanciesCommandHandler implements CommandHandler {
-    private final UserService userService;
-    private final VacancyUiManager vacancyUiManager;
+    private final ContinueSearchingCommandHandler continueHandler;
 
-    public SearchVacanciesCommandHandler(
-            UserService userService,
-            VacancyUiManager vacancyUiManager
-    ) {
-        this.userService = userService;
-        this.vacancyUiManager = vacancyUiManager;
+    public SearchVacanciesCommandHandler(ContinueSearchingCommandHandler continueHandler) {
+        this.continueHandler = continueHandler;
     }
 
     @Override
     public List<BotResponse> handle(Message message) {
-        Long userId = message.chat().id();
-
-        userService.changeUserState(userId, FsmStates.FREE);
-
-//        return vacancyUiManager.outputVacancies(userId);
-        return BotResponse.asList(BotResponse.post(userId, "Изменено."));
+        return continueHandler.handle(message);
     }
 
     @Override

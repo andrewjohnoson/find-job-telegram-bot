@@ -17,17 +17,16 @@ public class TelegramMessageSenderService implements MessageSenderService {
     private final TelegramBot bot;
     private final Logger log = LoggerFactory.getLogger(TelegramMessageSenderService.class);
 
-    public TelegramMessageSenderService(
-            TelegramBot bot,
-            BotResponseMapper responseMapper
-    ) {
+    public TelegramMessageSenderService(TelegramBot bot) {
         this.bot = bot;
     }
 
     @Override
-    public void sendMessage(AbstractSendRequest<?> request) {
+    public boolean sendMessage(AbstractSendRequest<?> request) {
         SendResponse response = bot.execute(request);
-        log.info("Is execution successful={}", response.isOk());
+        boolean success = response.isOk();
+        log.info("Is execution successful={}", success);
+        return success;
     }
 
     public void sendMessage(List<? extends AbstractSendRequest<?>> requestList) {

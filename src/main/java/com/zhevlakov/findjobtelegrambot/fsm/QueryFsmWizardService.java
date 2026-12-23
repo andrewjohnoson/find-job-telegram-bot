@@ -51,6 +51,7 @@ public class QueryFsmWizardService {
     @Transactional
     public BotResponse start(Long chatId) {
         var user = userService.getUserById(chatId);
+        user.setSearching(false);
         user.setState(FsmStates.ASK_POSITION);
 
         if (user.getUserQuery() == null) {
@@ -114,7 +115,7 @@ public class QueryFsmWizardService {
         var chatId = user.getUserId();
 
         if (input == null) {
-            userService.changeUserState(user, step.nextState());
+            advance(user, step);
             return buildPost(user, step);
         }
 
@@ -128,7 +129,7 @@ public class QueryFsmWizardService {
         step.setProperty(query, input);
         queryService.updateQuery(query);
 
-        userService.changeUserState(user, step.nextState());
+        advance(user, step);
 
         return buildPost(user, step);
     }
@@ -137,7 +138,7 @@ public class QueryFsmWizardService {
         var chatId = user.getUserId();
 
         if (input == null) {
-            userService.changeUserState(user, step.nextState());
+            advance(user, step);
             return buildPost(user, step);
         }
 
@@ -147,6 +148,14 @@ public class QueryFsmWizardService {
         queryService.updateQuery(query);
 
         return buildPost(user, step);
+    }
+
+    private void advance(UserEntity user, FsmStep step) {
+        var next = step.nextState();
+        if (next == FsmStates.FREE) {
+            user.setSearching(user.getUserQuery().hasPosition());
+        }
+        userService.changeUserState(user, next);
     }
 
     private BotResponse buildPost(UserEntity user, FsmStep prevStep) {

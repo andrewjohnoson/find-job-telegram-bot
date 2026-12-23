@@ -32,7 +32,13 @@ public class ContinueVacancySearchingCallbackHandler implements CallbackHandler 
     public List<BotResponse> handle(CallbackContent callbackContent) {
         var userId = callbackContent.chatId();
 
+        if (userService.getUserById(userId).getState().isEditingQuery()) {
+            return BotResponse.asList(BotResponse.post(userId, "Сначала завершите создание запроса."));
+        }
         userService.changeUserState(userId, FsmStates.FREE);
+        if (!userService.isSearching(userId)) {
+            return BotResponse.asList(BotResponse.post(userId, "Поиск остановлен. Для возобновления введите /continue."));
+        }
         log.info("Пользователь id={} перестал смотреть избранные вакансии.", userId);
 
         BotResponse deleteKeyboard = BotResponse.post(userId, "Продолжается поиск.", null, true);

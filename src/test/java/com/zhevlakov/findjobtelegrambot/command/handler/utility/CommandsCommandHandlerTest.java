@@ -26,7 +26,9 @@ class CommandsCommandHandlerTest {
                 /cancel — Отменить создание запроса
                 /show_cancelled — Показать скрытые вакансии
                 /commands — Показать список команд
-                /menu — Открыть главное меню""";
+                /menu — Открыть главное меню
+                /stop — Остановить периодический поиск вакансий
+                /continue — Продолжить периодический поиск вакансий""";
         assertEquals(List.of(BotResponse.post(42L, expected)), responses);
     }
 }

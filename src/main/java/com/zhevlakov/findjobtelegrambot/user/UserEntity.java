@@ -22,6 +22,9 @@ public class UserEntity {
     @Enumerated(EnumType.STRING)
     private FsmStates state;
 
+    @Column(name = "is_searching", nullable = false)
+    private Boolean isSearching = false;
+
     @OneToOne(mappedBy = "userEntity", cascade = CascadeType.ALL)
     private UserQuery userQuery;
 
@@ -79,5 +82,21 @@ public class UserEntity {
 
     public UserQuery getUserQuery() {
         return userQuery;
+    }
+
+    public Boolean getSearching() {
+        return isSearching;
+    }
+
+    public void setSearching(Boolean searching) {
+        isSearching = searching;
+    }
+
+    public List<UserVacancy> getUserVacancyList() {
+        return userVacancyList;
+    }
+
+    public void setUserVacancyList(List<UserVacancy> userVacancyList) {
+        this.userVacancyList = userVacancyList;
     }
 }

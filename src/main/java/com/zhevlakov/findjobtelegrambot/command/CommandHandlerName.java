@@ -11,7 +11,8 @@ public enum CommandHandlerName {
     CURRENT_QUERY("Показать текущий запрос"),
     FAVOURITE("Избранное"),
     CONTINUE_SEARCH_VACANCIES("Продолжить поиск"),
-    STOP_NOTIFICATIONS("Перестать искать");
+    STOP_SEARCHING("/stop", "Остановить периодический поиск вакансий"),
+    CONTINUE_SEARCHING("/continue", "Продолжить периодический поиск вакансий");
 
     private final String commandName;
     private final String description;

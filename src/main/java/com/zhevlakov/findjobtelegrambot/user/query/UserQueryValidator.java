@@ -14,7 +14,7 @@ public class UserQueryValidator {
     }
 
     public boolean isPosition(String position) {
-        return position.matches("^(\\D*)$");
+        return !position.isBlank() && position.matches("^(\\D*)$");
     }
 
     public boolean isCity(String city) {
@@ -28,6 +28,6 @@ public class UserQueryValidator {
     public boolean canKeepPrevPosition(UserEntity user) {
         var query = userQueryService.getByChatId(user.getUserId());
         return !user.getState().equals(FsmStates.ASK_POSITION) ||
-                query.getPosition() != null;
+                query.hasPosition();
     }
 }

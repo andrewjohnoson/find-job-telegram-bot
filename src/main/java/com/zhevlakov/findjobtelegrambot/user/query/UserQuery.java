@@ -141,6 +141,10 @@ public class UserQuery {
         return id;
     }
 
+    public boolean hasPosition() {
+        return position != null && !position.isBlank();
+    }
+
     public String getPosition() {
         return position;
     }

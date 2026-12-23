@@ -69,6 +69,7 @@ class UpdateHandlerIntegrationTest {
         Long userId = TemplateQueryData.userId;
         var user = userService.createNewUser(userId, "test1");
 
+        assertFalse(user.getSearching());
         var templateQuery = new UserQuery(null, TemplateQueryData.position, TemplateQueryData.experienceSet,
                 TemplateQueryData.city, TemplateQueryData.workFormatSet, TemplateQueryData.salary, TemplateQueryData.employmentTypeSet, user);
 
@@ -137,6 +138,18 @@ class UpdateHandlerIntegrationTest {
         assertEquals(FsmStates.FREE, userService.getUserById(userId).getState());
         // Проверка, что база присвоила запросу идентификатор
         assertNotNull(savedQuery.getId());
+        assertTrue(userService.isSearching(userId));
+
+        updateHandler.process(createMessageUpdate(userId, "/stop"));
+        assertFalse(userService.isSearching(userId));
+        updateHandler.process(createMessageUpdate(userId, "/continue"));
+        assertTrue(userService.isSearching(userId));
+        updateHandler.process(createMessageUpdate(userId, CommandHandlerName.NEW_QUERY.commandName()));
+        assertFalse(userService.isSearching(userId));
+        updateHandler.process(createMessageUpdate(userId, "/continue"));
+        assertFalse(userService.isSearching(userId));
+        updateHandler.process(createMessageUpdate(userId, "/cancel"));
+        assertFalse(userService.isSearching(userId));
 
         // Проверка сохранённого запроса
         assertThat(savedQuery)

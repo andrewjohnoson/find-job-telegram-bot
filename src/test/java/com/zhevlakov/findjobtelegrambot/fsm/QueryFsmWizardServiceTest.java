@@ -10,6 +10,7 @@ import com.zhevlakov.findjobtelegrambot.command.CommandDispatcher;
 import com.zhevlakov.findjobtelegrambot.command.handler.CancelCommandHandler;
 import com.zhevlakov.findjobtelegrambot.fsm.steps.AskEmploymentTypeFsmStep;
 import com.zhevlakov.findjobtelegrambot.fsm.steps.AskSalaryFsmStep;
+import com.zhevlakov.findjobtelegrambot.fsm.steps.AskPositionFsmStep;
 import com.zhevlakov.findjobtelegrambot.keyboard.KeyboardGenerator;
 import com.zhevlakov.findjobtelegrambot.user.UserEntity;
 import com.zhevlakov.findjobtelegrambot.user.UserRepository;
@@ -67,9 +68,32 @@ class QueryFsmWizardServiceTest {
         var salaryStep = new AskSalaryFsmStep(new UserQueryValidator(queryService));
         employmentStep = new AskEmploymentTypeFsmStep(queryService);
         wizardService = new QueryFsmWizardService(
-                userService, List.of(salaryStep, employmentStep), queryService,
+                userService, List.of(new AskPositionFsmStep(new UserQueryValidator(queryService)), salaryStep, employmentStep), queryService,
                 keyboardGenerator, queryFormatter
         );
+    }
+
+    @Test
+    void shouldPauseSearchWhileEditingAndKeepItStoppedAfterCancel() {
+        user.setState(FsmStates.FREE);
+        user.setSearching(true);
+        query.setPosition("Java");
+        wizardService.start(CHAT_ID);
+        assertEquals(false, user.getSearching());
+        wizardService.cancel(CHAT_ID);
+        assertEquals(false, user.getSearching());
+    }
+
+    @Test
+    void shouldStartSearchOnLastStep() {
+        user.setState(FsmStates.ASK_EMPLOYMENT_TYPE);
+        query.setPosition("Java");
+        when(queryService.getByChatId(CHAT_ID)).thenReturn(query);
+
+        wizardService.processChoice(CHAT_ID, null);
+
+        assertEquals(FsmStates.FREE, user.getState());
+        assertEquals(true, user.getSearching());
     }
 
     @Test
@@ -102,7 +126,7 @@ class QueryFsmWizardServiceTest {
         var cancelHandler = new CancelCommandHandler(userService, keyboardGenerator, wizardService);
         var commandDispatcher = new CommandDispatcher(List.of(cancelHandler), userService);
         var updateHandler = new UpdateHandler(
-                null, commandDispatcher, null, userService, new FsmDispatcher(wizardService), null, null
+                null, commandDispatcher, null, userService, new FsmDispatcher(wizardService), null, null, null
         );
 
         var cancelResponses = updateHandler.process(messageUpdate("/cancel"));

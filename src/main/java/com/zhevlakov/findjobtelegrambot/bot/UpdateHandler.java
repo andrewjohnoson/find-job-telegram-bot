@@ -11,6 +11,7 @@ import com.zhevlakov.findjobtelegrambot.callback.CallbackDispatcher;
 import com.zhevlakov.findjobtelegrambot.command.CommandDispatcher;
 import com.zhevlakov.findjobtelegrambot.fsm.FsmDispatcher;
 import com.zhevlakov.findjobtelegrambot.user.UserService;
+import com.zhevlakov.findjobtelegrambot.vacancy.VacancyDeliveryService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -27,6 +28,7 @@ public class UpdateHandler {
     private final CallbackDispatcher callbackDispatcher;
     private final TelegramMessageSenderService senderService;
     private final UserService userService;
+    private final VacancyDeliveryService vacancyDeliveryService;
     private final FsmDispatcher fsmDispatcher;
     private final BotResponseMapper responseMapper;
     private final Logger log = LoggerFactory.getLogger(UpdateHandler.class);
@@ -44,12 +46,14 @@ public class UpdateHandler {
             UserService userService,
             FsmDispatcher fsmDispatcher,
             BotResponseMapper responseMapper,
-            ExecutorService botUpdateExecutor
+            ExecutorService botUpdateExecutor,
+            VacancyDeliveryService vacancyDeliveryService
     ) {
         this.callbackDispatcher = callbackDispatcher;
         this.commandDispatcher = commandDispatcher;
         this.senderService = senderService;
         this.userService = userService;
+        this.vacancyDeliveryService = vacancyDeliveryService;
         this.fsmDispatcher = fsmDispatcher;
         this.responseMapper = responseMapper;
         this.botUpdateExecutor = botUpdateExecutor;
@@ -98,7 +102,12 @@ public class UpdateHandler {
                     continue;
                 }
                 var request = responseMapper.toRequest(botResponse);
-                senderService.sendMessage(request);
+                if (botResponse.newUserVacancyId() == null) {
+                    senderService.sendMessage(request);
+                } else if (!vacancyDeliveryService.sendNewVacancy(
+                        botResponse.chatId(), botResponse.newUserVacancyId(), () -> senderService.sendMessage(request))) {
+                    break;
+                }
             }
         } catch (NullPointerException e) {
             if (update.inlineQuery() != null) {

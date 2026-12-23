@@ -11,8 +11,18 @@ BotResponse(
         Keyboard keyboard,
         Boolean removeKeyboard,
         Boolean updatePrevKeyboard,
-        Boolean removePost
+        Boolean removePost,
+        Long newUserVacancyId
 ) {
+    public BotResponse(Long chatId, String text, Keyboard keyboard, Boolean removeKeyboard,
+                       Boolean updatePrevKeyboard, Boolean removePost) {
+        this(chatId, text, keyboard, removeKeyboard, updatePrevKeyboard, removePost, null);
+    }
+
+    public static BotResponse newVacancy(Long chatId, String text, Keyboard keyboard, Long userVacancyId) {
+        return new BotResponse(chatId, text, keyboard, false, false, false, userVacancyId);
+    }
+
     public static BotResponse post(Long chatId, String text) {
         return new BotResponse(chatId, text, null, false, false, false);
     }

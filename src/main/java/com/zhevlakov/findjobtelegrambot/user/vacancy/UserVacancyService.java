@@ -102,11 +102,18 @@ public class UserVacancyService {
         }
     }
 
+    public List<UserVacancy> findUnviewedVacancies(Long userId) {
+        return userVacancyRepository.getLimitedUserVacanciesByStatus(
+                userId, VacancyStatus.FREE, VACANCY_AMOUNT_LIMIT);
+    }
+
+    public void markAsViewed(Long userVacancyId) {
+        userVacancyRepository.markAsViewed(List.of(userVacancyId));
+    }
+
     @Transactional
     public List<UserVacancy> getNewUserVacancies(Long userId) {
-        List<UserVacancy> newUserVacancies =
-                userVacancyRepository.getLimitedUserVacanciesByStatus(
-                        userId, VacancyStatus.FREE, VACANCY_AMOUNT_LIMIT);
+        List<UserVacancy> newUserVacancies = findUnviewedVacancies(userId);
         makeVacanciesViewed(newUserVacancies, userId);
         return newUserVacancies;
     }

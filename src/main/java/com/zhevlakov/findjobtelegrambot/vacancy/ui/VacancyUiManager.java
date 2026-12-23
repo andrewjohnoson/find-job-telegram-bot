@@ -33,7 +33,7 @@ public class VacancyUiManager {
 
     @Transactional
     public List<BotResponse> outputVacancies(Long userId) {
-        List<UserVacancy> userVacancyList = userVacancyService.getNewUserVacancies(userId);
+        List<UserVacancy> userVacancyList = userVacancyService.findUnviewedVacancies(userId);
 
         // Проверка: есть есть ли в списке вакансии
         if (userVacancyList == null || userVacancyList.isEmpty()) {

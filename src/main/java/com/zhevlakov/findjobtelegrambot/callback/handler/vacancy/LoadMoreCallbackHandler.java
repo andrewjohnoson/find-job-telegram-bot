@@ -33,6 +33,9 @@ public class LoadMoreCallbackHandler implements CallbackHandler {
         List<BotResponse> responses = new ArrayList<>();
 
         if (userService.hasState(userId, FsmStates.FREE)) {
+            if (!userService.isSearching(userId)) {
+                return BotResponse.asList(BotResponse.post(userId, "Поиск остановлен. Для возобновления введите /continue."));
+            }
             responses.addAll(vacancyUiManager.outputVacancies(userId));
         }
 

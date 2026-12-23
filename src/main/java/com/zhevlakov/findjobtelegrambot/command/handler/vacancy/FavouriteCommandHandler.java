@@ -39,7 +39,11 @@ public class FavouriteCommandHandler implements CommandHandler {
     @Transactional
     public List<BotResponse> handle(Message message) {
         var userId = message.chat().id();
-        if (userService.hasState(userId, FsmStates.WATCH_FAVOURITE)) {
+        var state = userService.getUserById(userId).getState();
+        if (state.isEditingQuery()) {
+            return BotResponse.asList(BotResponse.post(userId, "Сначала завершите создание запроса."));
+        }
+        if (state == FsmStates.WATCH_FAVOURITE) {
             Keyboard keyboard =
                     vacancyResponseFactory.generateContinueVacancySearchingKeyboard();
             return BotResponse.asList(

@@ -7,6 +7,7 @@ import com.zhevlakov.findjobtelegrambot.keyboard.KeyboardButtonContent;
 import com.zhevlakov.findjobtelegrambot.keyboard.KeyboardGenerator;
 import com.zhevlakov.findjobtelegrambot.user.vacancy.UserVacancy;
 import com.zhevlakov.findjobtelegrambot.vacancy.VacancyFormatter;
+import com.zhevlakov.findjobtelegrambot.vacancy.VacancyStatus;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -66,7 +67,11 @@ public class VacancyResponseFactory {
 
                     Keyboard keyboard = keyboardGenerator.buildInlineKeyboard(buttons);
 
-                    return BotResponse.post(userId, formatter.outputUserVacancy(vacancy), keyboard);
+                    var text = formatter.outputUserVacancy(vacancy);
+                    if (vacancy.getStatus() == VacancyStatus.FREE) {
+                        return BotResponse.newVacancy(userId, text, keyboard, vacancy.getId());
+                    }
+                    return BotResponse.post(userId, text, keyboard);
                 })
                 .collect(Collectors.toCollection(ArrayList::new));
 
