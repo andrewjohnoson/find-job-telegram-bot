@@ -28,6 +28,11 @@ spring:
           model-output-name: token_embeddings
         tokenizer:
           uri: "https://huggingface.co/onnx-models/paraphrase-multilingual-MiniLM-L12-v2-onnx/resolve/main/tokenizer.json?download=true"
+
 bot:
   api:
     token: ${BOT_TOKEN}
+
+scheduler:
+  enabled: true
+  delay: 1
