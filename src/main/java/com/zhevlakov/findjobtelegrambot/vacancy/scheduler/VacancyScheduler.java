@@ -1,28 +1,81 @@
 package com.zhevlakov.findjobtelegrambot.vacancy.scheduler;
 
+import com.zhevlakov.findjobtelegrambot.user.UserService;
+import com.zhevlakov.findjobtelegrambot.vacancy.VacancyManager;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Semaphore;
-import java.util.concurrent.TimeUnit;
+import java.time.LocalDateTime;
+import java.util.concurrent.*;
 
 @Component
+@ConditionalOnProperty(value = "scheduler.vacancy.searching.enabled", matchIfMissing = true)
 public class VacancyScheduler {
 
     private final static Integer PERMITS = 50;
+    private final static Integer USER_LIMIT = 50;
+
+    private final Logger log = LoggerFactory.getLogger(VacancyScheduler.class);
 
     private final Semaphore rateLimiter = new Semaphore(PERMITS);
+    private final UserService userService;
+    private final VacancyManager vacancyManager;
 
-    @Scheduled(fixedDelayString = "${scheduler.delay}", timeUnit = TimeUnit.HOURS)
+    public VacancyScheduler(UserService userService,
+                            VacancyManager vacancyManager
+    ) {
+        this.userService = userService;
+        this.vacancyManager = vacancyManager;
+    }
+
+    @Scheduled(fixedDelayString = "${scheduler.delay}")
     void searchVacancies() {
 
+        Long lastUserId = 0L;
+        Pageable next = PageRequest.of(0, USER_LIMIT);
 
+        log.debug("[{}] Вызван проектировщик VacancyScheduler", LocalDateTime.now());
 
-        try (ExecutorService executorService = Executors.newVirtualThreadPerTaskExecutor()) {{
+        try (ExecutorService executorService = Executors.newVirtualThreadPerTaskExecutor()) {
+            while (true) {
+                Slice<Long> userIdsPart = userService.findUserBySearchingParam(true, lastUserId, next);
+                var userIds = userIdsPart.getContent();
 
-        }}
+                for (var userId : userIds) {
+                    try {
+                        rateLimiter.acquire();
+                        executorService.submit(() -> {
+                            try {
+                                vacancyManager.fetch(userId);
+                            } catch (Exception e) {
+                                log.error("Ошибка при сборе вакансий для userId={}", userId, e);
+                            } finally {
+                                rateLimiter.release();
+                            }
+                        });
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    } catch (RejectedExecutionException e) {
+                        rateLimiter.release();
+                        log.error("Не удалось запустить новый поток для userId={}", userId, e);
+                    } catch (Exception e) {
+                        log.error("Ошибка при сборе вакансий для userId={}", userId, e);
+                    }
+                }
+
+                if (!userIdsPart.hasNext()) {
+                    break;
+                }
+
+                lastUserId = userIds.getLast();
+            }
+        }
     }
 
 }

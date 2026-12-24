@@ -34,5 +34,9 @@ bot:
     token: ${BOT_TOKEN}
 
 scheduler:
-  enabled: true
-  delay: 1
+  vacancy:
+    searching:
+      enabled: true
+    cleaner:
+      enabled: true
+  delay: 1d
