@@ -124,4 +124,15 @@ public interface UserVacancyRepository extends JpaRepository<UserVacancy, Long> 
 
     UserVacancy getUserVacancyByVacancy_Id(Long vacancyId);
     boolean existsByUser_UserIdAndVacancy_IdAndStatus(Long userId, Long vacancyId, VacancyStatus status);
+
+    @Transactional
+    @Modifying
+    @Query(value =
+        """
+            insert into user_vacancy (is_viewed, status, user_id, vacancy_id)
+                    values (:#{uv.viewed}, :#{uv.status}, :#{uv.user.userId}, :#{uv.vacancy.id})
+                    on conflict (user_id, vacancy_id) do nothing
+        """,
+        nativeQuery = true)
+    int insertIfNotExists(UserVacancy uv);
 }

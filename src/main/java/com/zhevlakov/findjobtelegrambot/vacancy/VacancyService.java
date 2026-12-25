@@ -62,24 +62,22 @@ public class VacancyService {
                 .collect(Collectors.toMap(Vacancy::getUrl, Function.identity()));
 
         List<Vacancy> vacanciesToSave = new ArrayList<>();
-        List<Vacancy> vacanciesToLink = new ArrayList<>();
 
         for (Vacancy vacancy : vacancies) {
             Vacancy existing = existingVacanciesMap.get(vacancy.getUrl());
 
             if (existing == null) {
                 vacanciesToSave.add(vacancy);
-            } else {
-                vacanciesToLink.add(existing);
             }
         }
 
         log.info("Новые вакансии: {}", vacanciesToSave);
 
         if (!vacanciesToSave.isEmpty()) {
-            List<Vacancy> saved = vacancyRepository.saveAll(vacanciesToSave);
-            vacanciesToLink.addAll(saved);
+            vacanciesToSave.forEach(vacancyRepository::insertIfNotExists);
         }
+
+        var vacanciesToLink = vacancyRepository.findByUrlIn(urls);
 
         if (!vacanciesToLink.isEmpty()) {
             newVacanciesAmount = userVacancyService.linkVacancies(userId, vacanciesToLink);
