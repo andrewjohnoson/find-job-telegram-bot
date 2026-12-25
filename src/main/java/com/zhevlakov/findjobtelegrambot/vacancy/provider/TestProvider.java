@@ -1,7 +1,7 @@
 package com.zhevlakov.findjobtelegrambot.vacancy.provider;
 
-import com.zhevlakov.findjobtelegrambot.bot.BotResponse;
-import com.zhevlakov.findjobtelegrambot.bot.BotResponseMapper;
+import com.zhevlakov.findjobtelegrambot.bot.response.BotResponse;
+import com.zhevlakov.findjobtelegrambot.bot.response.BotResponseMapper;
 import com.zhevlakov.findjobtelegrambot.bot.TelegramMessageSenderService;
 import com.zhevlakov.findjobtelegrambot.callback.code.InlineDataCode;
 import com.zhevlakov.findjobtelegrambot.keyboard.KeyboardButtonContent;

@@ -1,6 +1,6 @@
 package com.zhevlakov.findjobtelegrambot.callback.handler.vacancy;
 
-import com.zhevlakov.findjobtelegrambot.bot.BotResponse;
+import com.zhevlakov.findjobtelegrambot.bot.response.BotResponse;
 import com.zhevlakov.findjobtelegrambot.callback.CallbackContent;
 import com.zhevlakov.findjobtelegrambot.callback.CallbackHandler;
 import com.zhevlakov.findjobtelegrambot.callback.code.InlineDataCode;

@@ -1,7 +1,7 @@
 package com.zhevlakov.findjobtelegrambot.fsm;
 
 import com.pengrad.telegrambot.model.Message;
-import com.zhevlakov.findjobtelegrambot.bot.BotResponse;
+import com.zhevlakov.findjobtelegrambot.bot.response.BotResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 

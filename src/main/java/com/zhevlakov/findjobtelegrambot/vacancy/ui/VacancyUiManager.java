@@ -1,7 +1,7 @@
 package com.zhevlakov.findjobtelegrambot.vacancy.ui;
 
 import com.pengrad.telegrambot.model.request.Keyboard;
-import com.zhevlakov.findjobtelegrambot.bot.BotResponse;
+import com.zhevlakov.findjobtelegrambot.bot.response.BotResponse;
 import com.zhevlakov.findjobtelegrambot.callback.code.InlineDataCode;
 import com.zhevlakov.findjobtelegrambot.keyboard.KeyboardButtonContent;
 import com.zhevlakov.findjobtelegrambot.user.vacancy.UserVacancy;

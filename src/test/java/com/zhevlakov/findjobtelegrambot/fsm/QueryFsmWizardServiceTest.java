@@ -4,8 +4,11 @@ import com.pengrad.telegrambot.model.Chat;
 import com.pengrad.telegrambot.model.Message;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.model.request.InlineKeyboardMarkup;
-import com.zhevlakov.findjobtelegrambot.bot.BotResponse;
 import com.zhevlakov.findjobtelegrambot.bot.UpdateHandler;
+import com.zhevlakov.findjobtelegrambot.bot.response.BotResponse;
+import com.zhevlakov.findjobtelegrambot.bot.response.BotResponseCallbackDispatcher;
+import com.zhevlakov.findjobtelegrambot.bot.response.BotResponseDispatcher;
+import com.zhevlakov.findjobtelegrambot.callback.CallbackDispatcher;
 import com.zhevlakov.findjobtelegrambot.command.CommandDispatcher;
 import com.zhevlakov.findjobtelegrambot.command.handler.CancelCommandHandler;
 import com.zhevlakov.findjobtelegrambot.fsm.steps.AskEmploymentTypeFsmStep;
@@ -27,6 +30,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.ExecutorService;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
@@ -125,19 +129,23 @@ class QueryFsmWizardServiceTest {
                 .thenAnswer(_ -> user.getState() == FsmStates.FREE);
         var cancelHandler = new CancelCommandHandler(userService, keyboardGenerator, wizardService);
         var commandDispatcher = new CommandDispatcher(List.of(cancelHandler), userService);
+        var responses = mock(BotResponseDispatcher.class);
+        var callbackResponses = mock(BotResponseCallbackDispatcher.class);
         var updateHandler = new UpdateHandler(
-                null, commandDispatcher, null, userService, new FsmDispatcher(wizardService), null, null, null
+                mock(CallbackDispatcher.class), commandDispatcher, userService, new FsmDispatcher(wizardService),
+                mock(ExecutorService.class), responses, callbackResponses
         );
 
-        var cancelResponses = updateHandler.process(messageUpdate("/cancel"));
+        updateHandler.executeUpdate(messageUpdate("/cancel"), CHAT_ID);
 
-        assertEquals("Создание запроса отменено.", cancelResponses.getFirst().text());
+        verify(responses).sendResponses(List.of(BotResponse.post(CHAT_ID, "Создание запроса отменено.")));
         assertEquals(FsmStates.FREE, user.getState());
         verify(userRepository).save(user);
 
-        var nextResponses = updateHandler.process(messageUpdate("1200-1400"));
+        updateHandler.executeUpdate(messageUpdate("1200-1400"), CHAT_ID);
 
-        assertEquals(List.of(BotResponse.post(CHAT_ID, "Рядовое сообщение.")), nextResponses);
+        verify(responses).sendResponses(List.of(BotResponse.post(CHAT_ID, "Рядовое сообщение.")));
+        verifyNoInteractions(callbackResponses);
         assertEquals(FsmStates.FREE, user.getState());
         assertEquals("1000", query.getSalary());
         verifyNoInteractions(queryService);

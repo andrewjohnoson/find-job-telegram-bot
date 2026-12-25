@@ -16,19 +16,19 @@ import java.util.concurrent.*;
 
 @Component
 @ConditionalOnProperty(value = "scheduler.vacancy.searching.enabled", matchIfMissing = true)
-public class VacancyScheduler {
+public class VacancySearchScheduler {
 
     private final static Integer PERMITS = 50;
     private final static Integer USER_LIMIT = 50;
 
-    private final Logger log = LoggerFactory.getLogger(VacancyScheduler.class);
+    private final Logger log = LoggerFactory.getLogger(VacancySearchScheduler.class);
 
     private final Semaphore rateLimiter = new Semaphore(PERMITS);
     private final UserService userService;
     private final VacancyManager vacancyManager;
 
-    public VacancyScheduler(UserService userService,
-                            VacancyManager vacancyManager
+    public VacancySearchScheduler(UserService userService,
+                                  VacancyManager vacancyManager
     ) {
         this.userService = userService;
         this.vacancyManager = vacancyManager;
