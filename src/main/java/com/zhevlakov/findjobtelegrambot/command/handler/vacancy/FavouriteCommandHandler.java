@@ -9,7 +9,7 @@ import com.zhevlakov.findjobtelegrambot.fsm.FsmStates;
 import com.zhevlakov.findjobtelegrambot.user.UserService;
 import com.zhevlakov.findjobtelegrambot.user.vacancy.UserVacancyService;
 import com.zhevlakov.findjobtelegrambot.vacancy.VacancyStatus;
-import com.zhevlakov.findjobtelegrambot.vacancy.ui.VacancyResponseFactory;
+import com.zhevlakov.findjobtelegrambot.vacancy.ui.VacancyKeyboardTemplates;
 import com.zhevlakov.findjobtelegrambot.vacancy.ui.VacancyUiManager;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Component;
@@ -21,18 +21,18 @@ public class FavouriteCommandHandler implements CommandHandler {
     private final VacancyUiManager vacancyUiManager;
     private final UserService userService;
     private final UserVacancyService userVacancyService;
-    private final VacancyResponseFactory vacancyResponseFactory;
+    private final VacancyKeyboardTemplates vacancyKeyboardTemplates;
 
     public FavouriteCommandHandler(
             VacancyUiManager vacancyUiManager,
             UserService userService,
             UserVacancyService userVacancyService,
-            VacancyResponseFactory vacancyResponseFactory
+            VacancyKeyboardTemplates vacancyKeyboardTemplates
     ) {
         this.vacancyUiManager = vacancyUiManager;
         this.userService = userService;
         this.userVacancyService = userVacancyService;
-        this.vacancyResponseFactory = vacancyResponseFactory;
+        this.vacancyKeyboardTemplates = vacancyKeyboardTemplates;
     }
 
     @Override
@@ -45,7 +45,7 @@ public class FavouriteCommandHandler implements CommandHandler {
         }
         if (state == FsmStates.WATCH_FAVOURITE) {
             Keyboard keyboard =
-                    vacancyResponseFactory.generateContinueVacancySearchingKeyboard();
+                    vacancyKeyboardTemplates.continueVacancySearchingKeyboard();
             return BotResponse.asList(
                     BotResponse.post(
                             userId,

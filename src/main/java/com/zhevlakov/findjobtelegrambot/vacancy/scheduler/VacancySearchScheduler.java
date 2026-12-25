@@ -1,7 +1,10 @@
 package com.zhevlakov.findjobtelegrambot.vacancy.scheduler;
 
+import com.zhevlakov.findjobtelegrambot.bot.response.BotResponse;
+import com.zhevlakov.findjobtelegrambot.bot.response.BotResponseDispatcher;
 import com.zhevlakov.findjobtelegrambot.user.UserService;
-import com.zhevlakov.findjobtelegrambot.vacancy.VacancyManager;
+import com.zhevlakov.findjobtelegrambot.vacancy.manager.VacancyManager;
+import com.zhevlakov.findjobtelegrambot.vacancy.ui.VacancyUiManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -12,6 +15,8 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.StringJoiner;
 import java.util.concurrent.*;
 
 @Component
@@ -27,11 +32,19 @@ public class VacancySearchScheduler {
     private final UserService userService;
     private final VacancyManager vacancyManager;
 
-    public VacancySearchScheduler(UserService userService,
-                                  VacancyManager vacancyManager
+    private final VacancyUiManager vacancyUiManager;
+    private final BotResponseDispatcher responseDispatcher;
+
+    public VacancySearchScheduler(
+            UserService userService,
+            VacancyManager vacancyManager,
+            VacancyUiManager vacancyUiManager,
+            BotResponseDispatcher responseDispatcher
     ) {
         this.userService = userService;
         this.vacancyManager = vacancyManager;
+        this.vacancyUiManager = vacancyUiManager;
+        this.responseDispatcher = responseDispatcher;
     }
 
     @Scheduled(fixedDelayString = "${scheduler.delay}")
@@ -52,7 +65,22 @@ public class VacancySearchScheduler {
                         rateLimiter.acquire();
                         executorService.submit(() -> {
                             try {
-                                vacancyManager.fetch(userId);
+                                var answer = vacancyManager.fetch(userId);
+                                int newVacanciesAmount = answer.vacancyNumber();
+                                if (userService.isSearching(userId)) {
+                                    if (answer.errorList() != null && !answer.errorList().isEmpty()) {
+                                        StringJoiner responseText = new StringJoiner("\n");
+                                        answer.errorList().forEach(responseText::add);
+                                        responseDispatcher.sendResponses(List.of(
+                                                BotResponse.error(userId, "При сборке вакансий произошла ошибка.\n\n%s"
+                                                                            .formatted(responseText.toString())
+                                                )
+                                            )
+                                        );
+                                    }
+
+                                    responseDispatcher.sendResponses(vacancyUiManager.suggestToOutputVacancies(userId, newVacanciesAmount));
+                                }
                             } catch (Exception e) {
                                 log.error("Ошибка при сборе вакансий для userId={}", userId, e);
                             } finally {
@@ -61,6 +89,7 @@ public class VacancySearchScheduler {
                         });
                     } catch (InterruptedException e) {
                         Thread.currentThread().interrupt();
+                        return;
                     } catch (RejectedExecutionException e) {
                         rateLimiter.release();
                         log.error("Не удалось запустить новый поток для userId={}", userId, e);

@@ -6,7 +6,7 @@ import com.zhevlakov.findjobtelegrambot.command.CommandHandler;
 import com.zhevlakov.findjobtelegrambot.command.CommandHandlerName;
 import com.zhevlakov.findjobtelegrambot.user.query.UserQueryService;
 import com.zhevlakov.findjobtelegrambot.vacancy.VacancyDto;
-import com.zhevlakov.findjobtelegrambot.vacancy.VacancyManager;
+import com.zhevlakov.findjobtelegrambot.vacancy.manager.VacancyManager;
 import com.zhevlakov.findjobtelegrambot.vacancy.provider.TestProvider;
 import com.zhevlakov.findjobtelegrambot.vacancy.provider.arbeitnow.ArbeitnowVacancyProvider;
 import com.zhevlakov.findjobtelegrambot.vacancy.provider.remotive.RemotiveVacancyProvider;

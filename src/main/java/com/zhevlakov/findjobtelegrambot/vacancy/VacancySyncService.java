@@ -17,13 +17,14 @@ public class VacancySyncService {
     }
 
     @Transactional
-    public void syncWithDatabase(Long userId, List<Vacancy> vacancyDtoList) {
+    public Integer syncWithDatabase(Long userId, List<Vacancy> vacancyDtoList) {
         if (vacancyDtoList == null || vacancyDtoList.isEmpty()) {
             log.debug("Список переданных вакансий пуст.");
-            return;
+            return 0;
         }
 
-        vacancyService.saveNewVacancies(userId, vacancyDtoList);
+        int newVacanciesAmount = vacancyService.saveNewVacancies(userId, vacancyDtoList);
         log.info("Вакансии синхронизованы.");
+        return newVacanciesAmount;
     }
 }

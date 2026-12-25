@@ -6,7 +6,6 @@ import com.zhevlakov.findjobtelegrambot.callback.code.InlineDataCode;
 import com.zhevlakov.findjobtelegrambot.keyboard.KeyboardButtonContent;
 import com.zhevlakov.findjobtelegrambot.user.vacancy.UserVacancy;
 import com.zhevlakov.findjobtelegrambot.user.vacancy.UserVacancyService;
-import com.zhevlakov.findjobtelegrambot.vacancy.VacancyFormatter;
 import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,17 +17,17 @@ import java.util.List;
 public class VacancyUiManager {
     private final VacancyResponseFactory responseFactory;
     private final UserVacancyService userVacancyService;
-    private final VacancyFormatter vacancyFormatter;
+    private final VacancyKeyboardTemplates vacancyKeyboardTemplates;
     private final Logger log = LoggerFactory.getLogger(VacancyUiManager.class);
 
     public VacancyUiManager(
             VacancyResponseFactory responseFactory,
             UserVacancyService userVacancyService,
-            VacancyFormatter vacancyFormatter
+            VacancyKeyboardTemplates vacancyKeyboardTemplates
     ) {
         this.responseFactory = responseFactory;
         this.userVacancyService = userVacancyService;
-        this.vacancyFormatter = vacancyFormatter;
+        this.vacancyKeyboardTemplates = vacancyKeyboardTemplates;
     }
 
     @Transactional
@@ -68,7 +67,7 @@ public class VacancyUiManager {
         if (vacancies == null || vacancies.isEmpty()) {
             log.info("Нет избранных вакансий у пользователя id={}", userId);
 
-            Keyboard keyboard = responseFactory.generateContinueVacancySearchingKeyboard();
+            Keyboard keyboard = vacancyKeyboardTemplates.continueVacancySearchingKeyboard();
             return BotResponse.asList(BotResponse.post(userId, "У вас нет избранных вакансий.", keyboard));
         }
 
@@ -85,5 +84,17 @@ public class VacancyUiManager {
                     );
                 }
         );
+    }
+
+    public List<BotResponse> suggestToOutputVacancies(Long userId, Integer amount) {
+        StringBuilder message = new StringBuilder("Было найдено вакансий – <b>%s</b>.");
+        Keyboard showKeyboard = null;
+        if (amount > 0) {
+            message.append("\n\nПоказать?");
+            showKeyboard = vacancyKeyboardTemplates.loadKeyboard();
+        }
+
+        String outputMessage = message.toString().formatted(amount);
+        return List.of(BotResponse.post(userId, outputMessage, showKeyboard));
     }
 }

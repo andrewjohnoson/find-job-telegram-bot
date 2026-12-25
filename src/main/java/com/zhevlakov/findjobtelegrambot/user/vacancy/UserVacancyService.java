@@ -67,7 +67,8 @@ public class UserVacancyService {
     }
 
     @Transactional
-    public void linkVacancies(Long userId, List<Vacancy> vacancies) {
+    public Integer linkVacancies(Long userId, List<Vacancy> vacancies) {
+        int newVacancyAmount = 0;
         List<Long> vacancyIds = vacancies.stream().map(Vacancy::getId).toList();
 
         List<UserVacancy> existingUserVacancyList = userVacancyRepository.
@@ -97,9 +98,12 @@ public class UserVacancyService {
         log.info("Новые вакансии для пользователя = {}: {}", userId, newVacancies);
 
         if (!newVacancies.isEmpty()) {
-            userVacancyRepository.saveAll(newVacancies);
+            var saved = userVacancyRepository.saveAll(newVacancies);
+            newVacancyAmount = saved.size();
             log.info("Для пользователя userId={} сохранено {} новых вакансий", userId, newVacancies.size());
         }
+
+        return newVacancyAmount;
     }
 
     public List<UserVacancy> findUnviewedVacancies(Long userId) {

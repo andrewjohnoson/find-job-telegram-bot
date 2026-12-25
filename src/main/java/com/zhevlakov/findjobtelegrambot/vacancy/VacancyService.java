@@ -45,9 +45,11 @@ public class VacancyService {
         return null;
     }
 
-    public void saveNewVacancies(Long userId, List<Vacancy> vacancies) {
+    public Integer saveNewVacancies(Long userId, List<Vacancy> vacancies) {
+        int newVacanciesAmount = 0;
+
         if (vacancies == null || vacancies.isEmpty()) {
-            return;
+            return newVacanciesAmount;
         }
 
         List<String> urls = vacancies.stream()
@@ -80,7 +82,9 @@ public class VacancyService {
         }
 
         if (!vacanciesToLink.isEmpty()) {
-            userVacancyService.linkVacancies(userId, vacanciesToLink);
+            newVacanciesAmount = userVacancyService.linkVacancies(userId, vacanciesToLink);
         }
+
+        return newVacanciesAmount;
     }
 }
