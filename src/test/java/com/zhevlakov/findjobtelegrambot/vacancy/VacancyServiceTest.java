@@ -11,6 +11,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.Collections;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -42,17 +43,21 @@ class VacancyServiceTest {
     @Test
     void shouldSaveNewVacancies_AndLinkToUser() {
         Long userId = 1L;
-        List<Vacancy> vacancies = List.of(
-                new Vacancy(),
-                new Vacancy(),
-                new Vacancy()
-        );
+        var vacancy = new Vacancy();
+        vacancy.setUrl("https://example.com/1");
+        var saved = new Vacancy();
+        saved.setId(42L);
+        saved.setUrl(vacancy.getUrl());
+        var vacancies = List.of(vacancy);
+        var urls = List.of(vacancy.getUrl());
+        when(vacancyRepository.findByUrlIn(urls)).thenReturn(List.of(saved));
+        when(userVacancyService.linkVacancies(userId, List.of(saved))).thenReturn(1);
 
-        vacancyService.saveNewVacancies(userId, vacancies);
+        assertEquals(1, vacancyService.saveNewVacancies(userId, vacancies));
 
-        verify(vacancyRepository, times(1)).saveAll(any());
+        var order = inOrder(vacancyRepository, userVacancyService);
+        order.verify(vacancyRepository).batchInsert(vacancies);
+        order.verify(vacancyRepository).findByUrlIn(urls);
+        order.verify(userVacancyService).linkVacancies(userId, List.of(saved));
     }
-
-
-
 }

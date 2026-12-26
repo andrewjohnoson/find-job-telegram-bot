@@ -47,9 +47,8 @@ public class VacancySearchScheduler {
         this.responseDispatcher = responseDispatcher;
     }
 
-    @Scheduled(fixedDelayString = "${scheduler.delay}")
+    @Scheduled(fixedDelayString = "${scheduler.vacancy.searching.delay}")
     void searchVacancies() {
-
         Long lastUserId = 0L;
         Pageable next = PageRequest.of(0, USER_LIMIT);
 

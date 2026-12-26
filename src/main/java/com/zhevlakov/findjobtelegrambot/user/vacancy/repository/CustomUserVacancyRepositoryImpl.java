@@ -43,7 +43,7 @@ public class CustomUserVacancyRepositoryImpl implements CustomUserVacancyReposit
                         var uv = userVacancies.get(i);
 
                         ps.setBoolean(1, uv.getViewed());
-                        ps.setObject(2, uv.getStatus().name());
+                        ps.setString(2, uv.getStatus().name());
                         ps.setLong(3, uv.getUser().getUserId());
                         ps.setLong(4, uv.getVacancy().getId());
                     }

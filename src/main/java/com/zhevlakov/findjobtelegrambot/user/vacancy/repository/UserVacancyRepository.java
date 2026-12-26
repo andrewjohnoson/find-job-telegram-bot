@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 public interface UserVacancyRepository extends JpaRepository<UserVacancy, Long>, CustomUserVacancyRepository {
@@ -128,12 +129,11 @@ public interface UserVacancyRepository extends JpaRepository<UserVacancy, Long>,
 
     @Transactional
     @Modifying
-    @Query(value =
+    @Query(
         """
-            insert into user_vacancy (is_viewed, status, user_id, vacancy_id)
-                    values (:#{uv.viewed}, :#{uv.status}, :#{uv.user.userId}, :#{uv.vacancy.id})
-                    on conflict (user_id, vacancy_id) do nothing
-        """,
-        nativeQuery = true)
-    int insertIfNotExists(UserVacancy uv);
+            delete from UserVacancy uv
+                    where uv.vacancy.publicationDate < :olderThan
+                            and uv.status <> VacancyStatus.FAVOURITE
+        """)
+    int deleteOlderThan(LocalDateTime olderThan);
 }

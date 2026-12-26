@@ -57,9 +57,7 @@ public class VacancyService {
                 .map(Vacancy::getUrl)
                 .toList();
 
-        if (!vacancies.isEmpty()) {
-            vacancyRepository.batchInsert(vacancies);
-        }
+        vacancyRepository.batchInsert(vacancies);
 
         var vacanciesToLink = vacancyRepository.findByUrlIn(urls);
 

@@ -37,6 +37,9 @@ scheduler:
   vacancy:
     searching:
       enabled: true
+      delay: 1d
+  user-vacancy:
     cleaner:
       enabled: true
-  delay: 1d
+      delay: 1d
+      older-than: 30

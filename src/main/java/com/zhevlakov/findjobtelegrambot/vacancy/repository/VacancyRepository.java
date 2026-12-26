@@ -9,21 +9,5 @@ import org.springframework.data.jpa.repository.Query;
 import java.util.List;
 
 public interface VacancyRepository extends JpaRepository<Vacancy, Long>, CustomVacancyRepository {
-//    @Query("select v from Vacancy v where (v.title, v.company) in :keys")
-//    List<Vacancy> searchAllByFilter(
-//            @Param("keys") List<Pair<String, String>> keys,
-//            Pageable pager);
-
     List<Vacancy> findByUrlIn(List<String> urls);
-
-    @Modifying
-    @Transactional
-    @Query(value =
-        """
-            insert into vacancy (city, company, creation_date, description, employment_type, experience, publication_date, salary, title, url, work_format)
-                    values (:#{v.city}, :#{v.company}, :#{v.creationDate}, :#{v.description}, :#{v.employmentType}, :#{v.experience}, now(), :#{v.salary}, :#{v.title}, :#{v.url}, :#{v.workFormat})
-                    on conflict (url) do nothing
-        """,
-            nativeQuery = true)
-    int insertIfNotExists(Vacancy v);
 }

@@ -12,6 +12,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -93,6 +94,16 @@ public class UserVacancyService {
         }
 
         return newVacancyAmount;
+    }
+
+    @Transactional
+    public Integer deleteOlderThan(Integer interval) {
+        if (interval <= 0) {
+            throw new IllegalArgumentException("Передано ненатуральное значение.");
+        }
+
+        LocalDateTime olderThan = LocalDateTime.now().minusDays(interval);
+        return userVacancyRepository.deleteOlderThan(olderThan);
     }
 
     public List<UserVacancy> findUnviewedVacancies(Long userId) {
