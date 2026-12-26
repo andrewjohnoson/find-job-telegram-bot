@@ -37,9 +37,6 @@ public class LoadMoreCallbackHandler implements CallbackHandler {
         if (state == FsmStates.WATCH_FAVOURITE) {
             vacancies = vacancyUiManager.outputFavouriteVacancies(userId);
         } else {
-            if (!userService.isSearching(userId)) {
-                return BotResponse.asList(BotResponse.post(userId, "Поиск остановлен. Для возобновления введите /continue."));
-            }
             vacancies = vacancyUiManager.outputVacancies(userId);
         }
 

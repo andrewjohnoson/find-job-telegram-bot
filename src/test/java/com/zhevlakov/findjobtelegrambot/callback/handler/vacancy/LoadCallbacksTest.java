@@ -7,7 +7,12 @@ import com.zhevlakov.findjobtelegrambot.fsm.FsmStates;
 import com.zhevlakov.findjobtelegrambot.user.UserEntity;
 import com.zhevlakov.findjobtelegrambot.user.UserService;
 import com.zhevlakov.findjobtelegrambot.vacancy.ui.VacancyUiManager;
+import com.pengrad.telegrambot.model.Chat;
+import com.pengrad.telegrambot.model.Message;
+import com.zhevlakov.findjobtelegrambot.command.handler.vacancy.ShowVacanciesCommandHandler;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
 
@@ -17,11 +22,16 @@ import static org.mockito.Mockito.*;
 class LoadCallbacksTest {
     private final UserService users = mock(UserService.class);
     private final VacancyUiManager ui = mock(VacancyUiManager.class);
-    private final LoadCallbackHandler load = new LoadCallbackHandler(users, ui);
+    private final ShowVacanciesCommandHandler show = new ShowVacanciesCommandHandler(users, ui);
+    private final LoadCallbackHandler load = new LoadCallbackHandler(show);
     private final LoadMoreCallbackHandler more = new LoadMoreCallbackHandler(ui, users);
 
     private List<BotResponse> click(CallbackHandler handler, FsmStates state) {
         when(users.getUserById(1L)).thenReturn(new UserEntity(1L, null, state, null));
+        return click(handler);
+    }
+
+    private List<BotResponse> click(CallbackHandler handler) {
         var code = handler.queryCode().inlineButtonCode();
         return handler.handle(new CallbackContent(1L, code, code, code, null));
     }
@@ -46,22 +56,33 @@ class LoadCallbacksTest {
         verify(ui, never()).outputVacancies(1L);
     }
 
-    @Test
-    void bothButtonsRespectStoppedSearch() {
-        when(users.isSearching(1L)).thenReturn(false);
-        var expected = List.of(BotResponse.post(1L, "Поиск остановлен. Для возобновления введите /continue."));
-        assertEquals(expected, click(load, FsmStates.FREE));
-        assertEquals(expected, click(more, FsmStates.FREE));
-        verifyNoInteractions(ui);
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void manualViewingDoesNotDependOnPeriodicSearch(boolean searching) {
+        var user = new UserEntity(1L, null, FsmStates.FREE, null);
+        user.setSearching(searching);
+        when(users.getUserById(1L)).thenReturn(user);
+        var message = mock(Message.class);
+        var chat = mock(Chat.class);
+        when(message.chat()).thenReturn(chat);
+        when(chat.id()).thenReturn(1L);
+        var vacancy = BotResponse.newVacancy(1L, "Java", null, 10L);
+        when(ui.outputVacancies(1L)).thenReturn(List.of(vacancy));
+
+        assertEquals(List.of(vacancy), show.handle(message));
+        assertEquals(List.of(vacancy), click(load));
+        assertEquals(List.of(BotResponse.post(1L, "Загрузка", null, true), vacancy), click(more));
+        verify(users, never()).isSearching(1L);
+        assertEquals(searching, user.getSearching());
     }
 
     @Test
-    void bothButtonsShowVacanciesWhenSearching() {
-        when(users.isSearching(1L)).thenReturn(true);
-        var vacancy = BotResponse.post(1L, "Java");
+    void leavingFavouritesShowsSavedVacanciesWithSearchStopped() {
+        var back = new ContinueVacancySearchingCallbackHandler(users, ui);
+        var vacancy = BotResponse.newVacancy(1L, "Java", null, 10L);
         when(ui.outputVacancies(1L)).thenReturn(List.of(vacancy));
-        var expected = List.of(BotResponse.post(1L, "Загрузка", null, true), vacancy);
-        assertEquals(expected, click(load, FsmStates.FREE));
-        assertEquals(expected, click(more, FsmStates.FREE));
+        assertEquals(List.of(BotResponse.post(1L, "Загрузка", null, true), vacancy),
+                click(back, FsmStates.WATCH_FAVOURITE));
+        verify(users).changeUserState(1L, FsmStates.FREE);
     }
 }

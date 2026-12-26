@@ -36,12 +36,9 @@ public class ContinueVacancySearchingCallbackHandler implements CallbackHandler 
             return BotResponse.asList(BotResponse.post(userId, "Сначала завершите создание запроса."));
         }
         userService.changeUserState(userId, FsmStates.FREE);
-        if (!userService.isSearching(userId)) {
-            return BotResponse.asList(BotResponse.post(userId, "Поиск остановлен. Для возобновления введите /continue."));
-        }
         log.info("Пользователь id={} перестал смотреть избранные вакансии.", userId);
 
-        BotResponse deleteKeyboard = BotResponse.post(userId, "Продолжается поиск.", null, true);
+        BotResponse deleteKeyboard = BotResponse.post(userId, "Загрузка", null, true);
         List<BotResponse> responses = new ArrayList<>(vacancyUiManager.outputVacancies(userId));
         responses.addFirst(deleteKeyboard);
         return responses;

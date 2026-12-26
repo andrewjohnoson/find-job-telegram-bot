@@ -52,6 +52,19 @@ public class UserService {
                 ? UserSearchStatus.STARTED : UserSearchStatus.ALREADY_SEARCHING;
     }
 
+    public UserSearchStatus getSearchStatus(Long userId) {
+        var user = getUserById(userId);
+        if (user.getState().isEditingQuery()) {
+            return UserSearchStatus.EDITING_QUERY;
+        }
+        var query = user.getUserQuery();
+        if (query == null || !query.hasPosition()) {
+            return UserSearchStatus.NO_QUERY;
+        }
+
+        return user.getSearching() ? UserSearchStatus.ALREADY_SEARCHING : UserSearchStatus.NOT_SEARCHING;
+    }
+
     public boolean stopSearching(Long userId) {
         return userRepository.updateSearching(userId, false) > 0;
     }

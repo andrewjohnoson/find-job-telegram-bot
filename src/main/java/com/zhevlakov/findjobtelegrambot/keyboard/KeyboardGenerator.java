@@ -2,6 +2,7 @@ package com.zhevlakov.findjobtelegrambot.keyboard;
 
 import com.pengrad.telegrambot.model.request.*;
 import com.zhevlakov.findjobtelegrambot.callback.code.userquery.QueryCode;
+import com.zhevlakov.findjobtelegrambot.command.CommandHandlerName;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -11,12 +12,13 @@ public class KeyboardGenerator {
     public Keyboard getStartCommandKeyboard() {
         KeyboardButton[][] buttons = {
                 new KeyboardButton[] {
-                    new KeyboardButton("Новый запрос"),
-                    new KeyboardButton("Показать текущий запрос"),
+                    new KeyboardButton(CommandHandlerName.SEARCH_VACANCIES.commandName()),
+                    new KeyboardButton(CommandHandlerName.NEW_QUERY.commandName()),
+                    new KeyboardButton(CommandHandlerName.CURRENT_QUERY.commandName()),
                 },
                 new KeyboardButton[]{
-                        new KeyboardButton("Избранное"),
-                        new KeyboardButton("Перестать искать")
+                        new KeyboardButton(CommandHandlerName.FAVOURITE.commandName()),
+//                        new KeyboardButton("Перестать искать")
                 }
         };
 

@@ -31,7 +31,7 @@ public class BotResponseDispatcher {
             if (botResponse.newUserVacancyId() == null) {
                 senderService.sendMessage(request);
             } else if (!vacancyDeliveryService.sendNewVacancy(
-                    botResponse.chatId(), botResponse.newUserVacancyId(), () -> senderService.sendMessage(request))) {
+                    botResponse.newUserVacancyId(), () -> senderService.sendMessage(request))) {
                 break;
             }
         }

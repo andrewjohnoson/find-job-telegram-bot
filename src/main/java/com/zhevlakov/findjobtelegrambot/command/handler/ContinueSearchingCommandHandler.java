@@ -25,6 +25,7 @@ public class ContinueSearchingCommandHandler implements CommandHandler {
             case ALREADY_SEARCHING -> "Поиск вакансий уже выполняется.";
             case NO_QUERY -> "Сначала создайте поисковый запрос.";
             case EDITING_QUERY -> "Сначала завершите создание запроса.";
+            case NOT_SEARCHING -> "Войдите в режим поиска";
         };
         return BotResponse.asList(BotResponse.post(userId, text));
     }

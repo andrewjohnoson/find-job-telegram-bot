@@ -24,6 +24,7 @@ class CommandsCommandHandlerTest {
         var expected = """
                 /start — Начать работу с ботом
                 /cancel — Отменить создание запроса
+                /vacancies — Показать непросмотренные вакансии
                 /show_cancelled — Показать скрытые вакансии
                 /commands — Показать список команд
                 /menu — Открыть главное меню

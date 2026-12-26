@@ -1,10 +1,7 @@
 package com.zhevlakov.findjobtelegrambot.vacancy.scheduler;
 
-import com.zhevlakov.findjobtelegrambot.bot.response.BotResponse;
-import com.zhevlakov.findjobtelegrambot.bot.response.BotResponseDispatcher;
 import com.zhevlakov.findjobtelegrambot.user.UserService;
-import com.zhevlakov.findjobtelegrambot.vacancy.manager.VacancyManager;
-import com.zhevlakov.findjobtelegrambot.vacancy.ui.VacancyUiManager;
+import com.zhevlakov.findjobtelegrambot.vacancy.VacancyDeliveryManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -15,8 +12,6 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
-import java.util.List;
-import java.util.StringJoiner;
 import java.util.concurrent.*;
 
 @Component
@@ -30,21 +25,14 @@ public class VacancySearchScheduler {
 
     private final Semaphore rateLimiter = new Semaphore(PERMITS);
     private final UserService userService;
-    private final VacancyManager vacancyManager;
-
-    private final VacancyUiManager vacancyUiManager;
-    private final BotResponseDispatcher responseDispatcher;
+    private final VacancyDeliveryManager vacancyDeliveryManager;
 
     public VacancySearchScheduler(
             UserService userService,
-            VacancyManager vacancyManager,
-            VacancyUiManager vacancyUiManager,
-            BotResponseDispatcher responseDispatcher
+            VacancyDeliveryManager vacancyDeliveryManager
     ) {
         this.userService = userService;
-        this.vacancyManager = vacancyManager;
-        this.vacancyUiManager = vacancyUiManager;
-        this.responseDispatcher = responseDispatcher;
+        this.vacancyDeliveryManager = vacancyDeliveryManager;
     }
 
     @Scheduled(fixedDelayString = "${scheduler.vacancy.searching.delay}")
@@ -52,7 +40,7 @@ public class VacancySearchScheduler {
         Long lastUserId = 0L;
         Pageable next = PageRequest.of(0, USER_LIMIT);
 
-        log.debug("[{}] Вызван проектировщик VacancyScheduler", LocalDateTime.now());
+        log.info("[{}] Вызван проектировщик VacancyScheduler", LocalDateTime.now());
 
         try (ExecutorService executorService = Executors.newVirtualThreadPerTaskExecutor()) {
             while (true) {
@@ -64,22 +52,7 @@ public class VacancySearchScheduler {
                         rateLimiter.acquire();
                         executorService.submit(() -> {
                             try {
-                                var answer = vacancyManager.fetch(userId);
-                                int newVacanciesAmount = answer.vacancyNumber();
-                                if (userService.isSearching(userId)) {
-                                    if (answer.errorList() != null && !answer.errorList().isEmpty()) {
-                                        StringJoiner responseText = new StringJoiner("\n");
-                                        answer.errorList().forEach(responseText::add);
-
-                                        log.error("Произошла ошибка при сборе вакансий: {}", responseText);
-                                        responseDispatcher.sendResponses(List.of(
-                                                BotResponse.error(userId, "При сборке вакансий произошла ошибка. Попробуйте позже.")
-                                            )
-                                        );
-                                    } else {
-                                        responseDispatcher.sendResponses(vacancyUiManager.suggestToOutputVacancies(userId, newVacanciesAmount));
-                                    }
-                                }
+                                vacancyDeliveryManager.searchAndNotify(userId);
                             } catch (Exception e) {
                                 log.error("Ошибка при сборе вакансий для userId={}", userId, e);
                             } finally {

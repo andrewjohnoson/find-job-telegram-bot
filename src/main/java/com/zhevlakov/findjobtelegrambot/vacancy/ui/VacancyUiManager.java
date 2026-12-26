@@ -87,14 +87,14 @@ public class VacancyUiManager {
     }
 
     public List<BotResponse> suggestToOutputVacancies(Long userId, Integer amount) {
-        StringBuilder message = new StringBuilder("Было найдено вакансий – <b>%s</b>.");
-        Keyboard showKeyboard = null;
-        if (amount > 0) {
-            message.append("\n\nПоказать?");
-            showKeyboard = vacancyKeyboardTemplates.loadKeyboard();
+        if (amount == 0) {
+            return List.of();
         }
 
-        String outputMessage = message.toString().formatted(amount);
+        String message = "Было найдено вакансий – <b>%s</b>." + "\n\nПоказать?";
+        var showKeyboard = vacancyKeyboardTemplates.loadKeyboard();
+
+        String outputMessage = message.formatted(amount);
         return List.of(BotResponse.post(userId, outputMessage, showKeyboard));
     }
 }
