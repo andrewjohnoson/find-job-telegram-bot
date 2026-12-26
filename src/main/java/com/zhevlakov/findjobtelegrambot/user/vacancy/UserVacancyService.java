@@ -2,6 +2,7 @@ package com.zhevlakov.findjobtelegrambot.user.vacancy;
 
 import com.zhevlakov.findjobtelegrambot.user.UserEntity;
 import com.zhevlakov.findjobtelegrambot.user.UserService;
+import com.zhevlakov.findjobtelegrambot.user.vacancy.repository.UserVacancyRepository;
 import com.zhevlakov.findjobtelegrambot.vacancy.Vacancy;
 import com.zhevlakov.findjobtelegrambot.vacancy.VacancySearchFilter;
 import com.zhevlakov.findjobtelegrambot.vacancy.VacancyStatus;
@@ -11,6 +12,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -67,39 +69,41 @@ public class UserVacancyService {
     }
 
     @Transactional
-    public void linkVacancies(Long userId, List<Vacancy> vacancies) {
-        List<Long> vacancyIds = vacancies.stream().map(Vacancy::getId).toList();
-
-        List<UserVacancy> existingUserVacancyList = userVacancyRepository.
-                findExistingVacancies(userId, vacancyIds);
-
-        Set<Long> existingVacancyIds = existingUserVacancyList.stream()
-                .map(vacancy -> vacancy.getVacancy().getId())
-                .collect(Collectors.toSet());
-
+    public Integer linkVacancies(Long userId, List<Vacancy> vacancies) {
+        int newVacancyAmount = 0;
         List<UserVacancy> newVacancies = new ArrayList<>();
-
         UserEntity user = userService.getUserById(userId);
 
         for (Vacancy vacancy : vacancies) {
-            if (!existingVacancyIds.contains(vacancy.getId())) {
-                UserVacancy userVacancy = new UserVacancy(
-                        null,
-                        user,
-                        vacancy,
-                        VacancyStatus.FREE,
-                        false
-                );
-                newVacancies.add(userVacancy);
-            }
+            UserVacancy userVacancy = new UserVacancy(
+                    null,
+                    user,
+                    vacancy,
+                    VacancyStatus.FREE,
+                    false
+            );
+            newVacancies.add(userVacancy);
         }
 
-        log.info("Новые вакансии для пользователя = {}: {}", userId, newVacancies);
+        log.info("Для пользователя = {} добавлены новые вакансии", userId);
+        log.debug("Новые вакансии для пользователя = {}: {}", userId, newVacancies);
 
         if (!newVacancies.isEmpty()) {
-            userVacancyRepository.saveAll(newVacancies);
-            log.info("Для пользователя userId={} сохранено {} новых вакансий", userId, newVacancies.size());
+            newVacancyAmount = userVacancyRepository.batchInsert(newVacancies);
+            log.info("Для пользователя userId={} сохранено {} новых вакансий", userId, newVacancyAmount);
         }
+
+        return newVacancyAmount;
+    }
+
+    @Transactional
+    public Integer deleteOlderThan(Integer interval) {
+        if (interval <= 0) {
+            throw new IllegalArgumentException("Передано ненатуральное значение.");
+        }
+
+        LocalDateTime olderThan = LocalDateTime.now().minusDays(interval);
+        return userVacancyRepository.deleteOlderThan(olderThan);
     }
 
     public List<UserVacancy> findUnviewedVacancies(Long userId) {

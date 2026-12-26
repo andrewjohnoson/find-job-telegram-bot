@@ -2,7 +2,7 @@ package com.zhevlakov.findjobtelegrambot.command.handler.utility;
 
 import com.pengrad.telegrambot.model.Message;
 import com.zhevlakov.findjobtelegrambot.keyboard.KeyboardGenerator;
-import com.zhevlakov.findjobtelegrambot.bot.BotResponse;
+import com.zhevlakov.findjobtelegrambot.bot.response.BotResponse;
 import com.zhevlakov.findjobtelegrambot.command.CommandHandler;
 import com.zhevlakov.findjobtelegrambot.command.CommandHandlerName;
 import com.zhevlakov.findjobtelegrambot.user.UserService;

@@ -1,5 +1,6 @@
 package com.zhevlakov.findjobtelegrambot.user.vacancy;
 
+import com.zhevlakov.findjobtelegrambot.user.vacancy.repository.UserVacancyRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 

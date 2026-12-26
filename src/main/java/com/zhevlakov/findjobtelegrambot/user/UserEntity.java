@@ -99,4 +99,16 @@ public class UserEntity {
     public void setUserVacancyList(List<UserVacancy> userVacancyList) {
         this.userVacancyList = userVacancyList;
     }
+
+    @Override
+    public String toString() {
+        return "UserEntity{" +
+                "userId=" + userId +
+                ", userTag='" + userTag + '\'' +
+                ", state=" + state +
+                ", isSearching=" + isSearching +
+                ", userQuery=" + userQuery +
+                ", userVacancyList=" + userVacancyList +
+                '}';
+    }
 }

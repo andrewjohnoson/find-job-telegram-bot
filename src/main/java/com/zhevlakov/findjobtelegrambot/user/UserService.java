@@ -3,6 +3,8 @@ package com.zhevlakov.findjobtelegrambot.user;
 import com.zhevlakov.findjobtelegrambot.fsm.FsmStates;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -77,5 +79,9 @@ public class UserService {
 
     public boolean hasState(Long chatId, FsmStates state) {
         return userRepository.existsByUserIdAndState(chatId, state);
+    }
+
+    public Slice<Long> findUserBySearchingParam(Boolean isSearching, Long lastUserId, Pageable pageable) {
+        return userRepository.findUsersBySearchingParam(isSearching, lastUserId, pageable);
     }
 }

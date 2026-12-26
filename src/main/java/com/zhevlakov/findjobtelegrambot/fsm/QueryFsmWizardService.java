@@ -1,7 +1,7 @@
 package com.zhevlakov.findjobtelegrambot.fsm;
 
 import com.zhevlakov.findjobtelegrambot.keyboard.KeyboardGenerator;
-import com.zhevlakov.findjobtelegrambot.bot.BotResponse;
+import com.zhevlakov.findjobtelegrambot.bot.response.BotResponse;
 import com.zhevlakov.findjobtelegrambot.user.UserEntity;
 import com.zhevlakov.findjobtelegrambot.user.UserService;
 import com.zhevlakov.findjobtelegrambot.user.query.QueryFormatter;

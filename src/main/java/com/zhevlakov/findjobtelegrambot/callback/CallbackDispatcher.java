@@ -1,7 +1,7 @@
 package com.zhevlakov.findjobtelegrambot.callback;
 
 import com.pengrad.telegrambot.model.CallbackQuery;
-import com.zhevlakov.findjobtelegrambot.bot.BotResponse;
+import com.zhevlakov.findjobtelegrambot.bot.response.BotResponse;
 import com.zhevlakov.findjobtelegrambot.callback.code.InlineDataCode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

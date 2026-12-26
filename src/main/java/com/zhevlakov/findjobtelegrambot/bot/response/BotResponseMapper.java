@@ -1,4 +1,4 @@
-package com.zhevlakov.findjobtelegrambot.bot;
+package com.zhevlakov.findjobtelegrambot.bot.response;
 
 import com.pengrad.telegrambot.model.request.ParseMode;
 import com.pengrad.telegrambot.request.AbstractSendRequest;

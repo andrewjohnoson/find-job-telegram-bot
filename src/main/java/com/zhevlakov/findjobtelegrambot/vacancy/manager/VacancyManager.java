@@ -1,14 +1,17 @@
-package com.zhevlakov.findjobtelegrambot.vacancy;
+package com.zhevlakov.findjobtelegrambot.vacancy.manager;
 
+import com.zhevlakov.findjobtelegrambot.vacancy.*;
 import com.zhevlakov.findjobtelegrambot.vacancy.provider.VacancyProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Semaphore;
+import java.util.concurrent.atomic.AtomicInteger;
 
 @Component
 public class VacancyManager {
@@ -35,7 +38,10 @@ public class VacancyManager {
         this.providers = providers;
     }
 
-    public void fetch(Long userId) {
+    public VacancyManagerAnswer fetch(Long userId) {
+        AtomicInteger newVacanciesAmount = new AtomicInteger(0);
+        CopyOnWriteArrayList<String> errorList = new CopyOnWriteArrayList<>();
+
         try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
             for (var provider : providers) {
                 executor.submit(() -> {
@@ -50,7 +56,8 @@ public class VacancyManager {
                             List<VacancyDto> filteredVacancies =
                                     vacancyFilter.filterVacancy(vacancyDtoList, null, userId);
                             List<Vacancy> vacancies = vacancyMapper.toDomain(filteredVacancies);
-                            vacancySyncService.syncWithDatabase(userId, vacancies);
+                            int amount = vacancySyncService.syncWithDatabase(userId, vacancies);
+                            newVacanciesAmount.addAndGet(amount);
                         } finally {
                             rateLimiter.release();
                         }
@@ -58,10 +65,13 @@ public class VacancyManager {
                         Thread.currentThread().interrupt();
                     } catch (Exception e) {
                         log.error("Ошибка при сборе вакансий для userId={}", userId, e);
+                        errorList.add("Произошла ошибка при сборе вакансий для userId=%s. Текст ошибки: %s".formatted(userId, e.getMessage()));
                     }
                 });
             }
 
         }
+
+        return new VacancyManagerAnswer(newVacanciesAmount.get(), errorList.stream().toList());
     }
 }

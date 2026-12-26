@@ -2,7 +2,7 @@ package com.zhevlakov.findjobtelegrambot.command.handler.utility;
 
 import com.pengrad.telegrambot.model.Chat;
 import com.pengrad.telegrambot.model.Message;
-import com.zhevlakov.findjobtelegrambot.bot.BotResponse;
+import com.zhevlakov.findjobtelegrambot.bot.response.BotResponse;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

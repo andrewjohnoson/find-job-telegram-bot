@@ -3,8 +3,9 @@ package com.zhevlakov.findjobtelegrambot.user.vacancy;
 import com.zhevlakov.findjobtelegrambot.user.UserEntity;
 import com.zhevlakov.findjobtelegrambot.user.UserRepository;
 import com.zhevlakov.findjobtelegrambot.user.UserService;
+import com.zhevlakov.findjobtelegrambot.user.vacancy.repository.UserVacancyRepository;
 import com.zhevlakov.findjobtelegrambot.vacancy.Vacancy;
-import com.zhevlakov.findjobtelegrambot.vacancy.VacancyRepository;
+import com.zhevlakov.findjobtelegrambot.vacancy.repository.VacancyRepository;
 import com.zhevlakov.findjobtelegrambot.vacancy.VacancyStatus;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
@@ -207,6 +208,43 @@ public class UserVacancyServiceIntegrationTest {
         assertEquals(true, userVacancyRepository.findById(viewedId).orElseThrow().getViewed());
         assertEquals(false, userVacancyRepository.findById(hiddenId).orElseThrow().getViewed());
         assertEquals(false, userVacancyRepository.findById(otherUserVacancyId).orElseThrow().getViewed());
+    }
+
+    @Test
+    void shouldDeleteOnlyOldNonFavouriteLinksAndKeepSharedVacancy() {
+        var user = userService.createNewUser(1L, "first");
+        var other = userService.createNewUser(2L, "second");
+        var old = LocalDateTime.now().minusDays(31);
+        var shared = saveUserVacancy(user, VacancyStatus.FREE, false, old);
+        var favourite = userVacancyRepository.save(new UserVacancy(
+                null, other, shared.getVacancy(), VacancyStatus.FAVOURITE, true));
+        saveUserVacancy(other, VacancyStatus.HIDDEN, true, old);
+        var recent = saveUserVacancy(user, VacancyStatus.FREE, true, LocalDateTime.now().minusDays(29));
+        entityManager.flush();
+        entityManager.clear();
+
+        assertEquals(2, userVacancyService.deleteOlderThan(30));
+        entityManager.clear();
+        assertEquals(0, userVacancyService.deleteOlderThan(30));
+        assertEquals(List.of(favourite.getId(), recent.getId()), userVacancyRepository.findAll().stream()
+                .map(UserVacancy::getId).sorted().toList());
+        assertEquals(3, vacancyRepository.count());
+    }
+
+    @Test
+    void shouldKeepLinksAtCutoffAndWithoutPublicationDate() {
+        var user = userService.createNewUser(1L, "first");
+        var cutoff = LocalDateTime.of(2025, 1, 1, 12, 0);
+        saveUserVacancy(user, VacancyStatus.FREE, false, cutoff.minusSeconds(1));
+        var atCutoff = saveUserVacancy(user, VacancyStatus.FREE, false, cutoff);
+        var undated = saveUserVacancy(user, VacancyStatus.FREE, false, null);
+        entityManager.flush();
+        entityManager.clear();
+
+        assertEquals(1, userVacancyRepository.deleteOlderThan(cutoff));
+        entityManager.clear();
+        assertEquals(List.of(atCutoff.getId(), undated.getId()), userVacancyRepository.findAll().stream()
+                .map(UserVacancy::getId).sorted().toList());
     }
 
     private UserVacancy saveUserVacancy(UserEntity user, VacancyStatus status, Boolean isViewed, LocalDateTime publicationDate) {

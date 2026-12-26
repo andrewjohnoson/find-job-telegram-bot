@@ -1,5 +1,6 @@
-package com.zhevlakov.findjobtelegrambot.user.vacancy;
+package com.zhevlakov.findjobtelegrambot.user.vacancy.repository;
 
+import com.zhevlakov.findjobtelegrambot.user.vacancy.UserVacancy;
 import com.zhevlakov.findjobtelegrambot.vacancy.VacancyStatus;
 import jakarta.transaction.Transactional;
 import org.springframework.data.domain.Pageable;
@@ -8,9 +9,10 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
-public interface UserVacancyRepository extends JpaRepository<UserVacancy, Long> {
+public interface UserVacancyRepository extends JpaRepository<UserVacancy, Long>, CustomUserVacancyRepository {
     @Query("""
         select uv from UserVacancy uv
         left join fetch uv.vacancy
@@ -124,4 +126,14 @@ public interface UserVacancyRepository extends JpaRepository<UserVacancy, Long> 
 
     UserVacancy getUserVacancyByVacancy_Id(Long vacancyId);
     boolean existsByUser_UserIdAndVacancy_IdAndStatus(Long userId, Long vacancyId, VacancyStatus status);
+
+    @Transactional
+    @Modifying
+    @Query(
+        """
+            delete from UserVacancy uv
+                    where uv.vacancy.publicationDate < :olderThan
+                            and uv.status <> VacancyStatus.FAVOURITE
+        """)
+    int deleteOlderThan(LocalDateTime olderThan);
 }

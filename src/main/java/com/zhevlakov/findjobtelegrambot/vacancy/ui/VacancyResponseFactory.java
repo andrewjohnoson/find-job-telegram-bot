@@ -1,7 +1,7 @@
 package com.zhevlakov.findjobtelegrambot.vacancy.ui;
 
 import com.pengrad.telegrambot.model.request.Keyboard;
-import com.zhevlakov.findjobtelegrambot.bot.BotResponse;
+import com.zhevlakov.findjobtelegrambot.bot.response.BotResponse;
 import com.zhevlakov.findjobtelegrambot.callback.code.InlineDataCode;
 import com.zhevlakov.findjobtelegrambot.keyboard.KeyboardButtonContent;
 import com.zhevlakov.findjobtelegrambot.keyboard.KeyboardGenerator;
@@ -19,13 +19,16 @@ import java.util.stream.Collectors;
 public class VacancyResponseFactory {
     private final KeyboardGenerator keyboardGenerator;
     private final VacancyFormatter formatter;
+    private final VacancyKeyboardTemplates vacancyKeyboardTemplates;
 
     public VacancyResponseFactory(
             KeyboardGenerator keyboardGenerator,
-            VacancyFormatter formatter
+            VacancyFormatter formatter,
+            VacancyKeyboardTemplates vacancyKeyboardTemplates
     ) {
         this.keyboardGenerator = keyboardGenerator;
         this.formatter = formatter;
+        this.vacancyKeyboardTemplates = vacancyKeyboardTemplates;
     }
 
     /**
@@ -75,28 +78,9 @@ public class VacancyResponseFactory {
                 })
                 .collect(Collectors.toCollection(ArrayList::new));
 
-        Keyboard showMoreKeyboard = generateLoadMoreKeyboard();
+        Keyboard showMoreKeyboard = vacancyKeyboardTemplates.loadMoreKeyboard();
 
         responses.add(BotResponse.post(userId, "Нажмите, чтобы показать дальше.", showMoreKeyboard));
         return responses;
-    }
-
-    private Keyboard generateLoadMoreKeyboard() {
-        KeyboardButtonContent showMoreButton = KeyboardButtonContent.standardButton(
-                InlineDataCode.VACANCY_LOAD_MORE.buttonText(),
-                InlineDataCode.VACANCY_LOAD_MORE.inlineButtonCode());
-
-        return keyboardGenerator.buildInlineKeyboard(List.of(showMoreButton));
-    }
-
-    public Keyboard generateContinueVacancySearchingKeyboard() {
-        List<KeyboardButtonContent> button = List.of(
-                KeyboardButtonContent.standardButton(
-                        InlineDataCode.CONTINUE_VACANCY_SEARCHING.buttonText(),
-                        InlineDataCode.CONTINUE_VACANCY_SEARCHING.inlineButtonCode()
-                )
-        );
-
-        return keyboardGenerator.buildInlineKeyboard(button);
     }
 }

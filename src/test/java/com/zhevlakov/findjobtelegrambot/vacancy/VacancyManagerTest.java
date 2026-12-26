@@ -1,5 +1,6 @@
 package com.zhevlakov.findjobtelegrambot.vacancy;
 
+import com.zhevlakov.findjobtelegrambot.vacancy.manager.VacancyManager;
 import com.zhevlakov.findjobtelegrambot.vacancy.provider.VacancyProvider;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

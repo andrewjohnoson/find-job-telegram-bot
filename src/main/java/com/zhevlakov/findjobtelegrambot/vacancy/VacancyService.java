@@ -1,6 +1,7 @@
 package com.zhevlakov.findjobtelegrambot.vacancy;
 
 import com.zhevlakov.findjobtelegrambot.user.vacancy.UserVacancyService;
+import com.zhevlakov.findjobtelegrambot.vacancy.repository.VacancyRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Pageable;
@@ -45,42 +46,25 @@ public class VacancyService {
         return null;
     }
 
-    public void saveNewVacancies(Long userId, List<Vacancy> vacancies) {
+    public Integer saveNewVacancies(Long userId, List<Vacancy> vacancies) {
+        int newVacanciesAmount = 0;
+
         if (vacancies == null || vacancies.isEmpty()) {
-            return;
+            return newVacanciesAmount;
         }
 
         List<String> urls = vacancies.stream()
                 .map(Vacancy::getUrl)
                 .toList();
 
-        List<Vacancy> existingVacancies = vacancyRepository.findByUrlIn(urls);
+        vacancyRepository.batchInsert(vacancies);
 
-        Map<String, Vacancy> existingVacanciesMap = existingVacancies.stream()
-                .collect(Collectors.toMap(Vacancy::getUrl, Function.identity()));
-
-        List<Vacancy> vacanciesToSave = new ArrayList<>();
-        List<Vacancy> vacanciesToLink = new ArrayList<>();
-
-        for (Vacancy vacancy : vacancies) {
-            Vacancy existing = existingVacanciesMap.get(vacancy.getUrl());
-
-            if (existing == null) {
-                vacanciesToSave.add(vacancy);
-            } else {
-                vacanciesToLink.add(existing);
-            }
-        }
-
-        log.info("Новые вакансии: {}", vacanciesToSave);
-
-        if (!vacanciesToSave.isEmpty()) {
-            List<Vacancy> saved = vacancyRepository.saveAll(vacanciesToSave);
-            vacanciesToLink.addAll(saved);
-        }
+        var vacanciesToLink = vacancyRepository.findByUrlIn(urls);
 
         if (!vacanciesToLink.isEmpty()) {
-            userVacancyService.linkVacancies(userId, vacanciesToLink);
+            newVacanciesAmount = userVacancyService.linkVacancies(userId, vacanciesToLink);
         }
+
+        return newVacanciesAmount;
     }
 }
