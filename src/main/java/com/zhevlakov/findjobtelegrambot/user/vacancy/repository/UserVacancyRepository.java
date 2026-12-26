@@ -1,5 +1,6 @@
-package com.zhevlakov.findjobtelegrambot.user.vacancy;
+package com.zhevlakov.findjobtelegrambot.user.vacancy.repository;
 
+import com.zhevlakov.findjobtelegrambot.user.vacancy.UserVacancy;
 import com.zhevlakov.findjobtelegrambot.vacancy.VacancyStatus;
 import jakarta.transaction.Transactional;
 import org.springframework.data.domain.Pageable;
@@ -10,7 +11,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 
-public interface UserVacancyRepository extends JpaRepository<UserVacancy, Long> {
+public interface UserVacancyRepository extends JpaRepository<UserVacancy, Long>, CustomUserVacancyRepository {
     @Query("""
         select uv from UserVacancy uv
         left join fetch uv.vacancy

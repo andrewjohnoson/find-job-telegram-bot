@@ -71,15 +71,15 @@ public class VacancySearchScheduler {
                                     if (answer.errorList() != null && !answer.errorList().isEmpty()) {
                                         StringJoiner responseText = new StringJoiner("\n");
                                         answer.errorList().forEach(responseText::add);
+
+                                        log.error("Произошла ошибка при сборе вакансий: {}", responseText);
                                         responseDispatcher.sendResponses(List.of(
-                                                BotResponse.error(userId, "При сборке вакансий произошла ошибка.\n\n%s"
-                                                                            .formatted(responseText.toString())
-                                                )
+                                                BotResponse.error(userId, "При сборке вакансий произошла ошибка. Попробуйте позже.")
                                             )
                                         );
+                                    } else {
+                                        responseDispatcher.sendResponses(vacancyUiManager.suggestToOutputVacancies(userId, newVacanciesAmount));
                                     }
-
-                                    responseDispatcher.sendResponses(vacancyUiManager.suggestToOutputVacancies(userId, newVacanciesAmount));
                                 }
                             } catch (Exception e) {
                                 log.error("Ошибка при сборе вакансий для userId={}", userId, e);

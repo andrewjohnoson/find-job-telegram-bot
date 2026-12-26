@@ -2,6 +2,7 @@ package com.zhevlakov.findjobtelegrambot.user.vacancy;
 
 import com.zhevlakov.findjobtelegrambot.user.UserEntity;
 import com.zhevlakov.findjobtelegrambot.user.UserService;
+import com.zhevlakov.findjobtelegrambot.user.vacancy.repository.UserVacancyRepository;
 import com.zhevlakov.findjobtelegrambot.vacancy.Vacancy;
 import com.zhevlakov.findjobtelegrambot.vacancy.VacancyStatus;
 import org.junit.jupiter.api.BeforeEach;

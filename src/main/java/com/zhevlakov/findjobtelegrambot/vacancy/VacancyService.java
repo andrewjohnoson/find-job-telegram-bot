@@ -1,6 +1,7 @@
 package com.zhevlakov.findjobtelegrambot.vacancy;
 
 import com.zhevlakov.findjobtelegrambot.user.vacancy.UserVacancyService;
+import com.zhevlakov.findjobtelegrambot.vacancy.repository.VacancyRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Pageable;
@@ -56,25 +57,8 @@ public class VacancyService {
                 .map(Vacancy::getUrl)
                 .toList();
 
-        List<Vacancy> existingVacancies = vacancyRepository.findByUrlIn(urls);
-
-        Map<String, Vacancy> existingVacanciesMap = existingVacancies.stream()
-                .collect(Collectors.toMap(Vacancy::getUrl, Function.identity()));
-
-        List<Vacancy> vacanciesToSave = new ArrayList<>();
-
-        for (Vacancy vacancy : vacancies) {
-            Vacancy existing = existingVacanciesMap.get(vacancy.getUrl());
-
-            if (existing == null) {
-                vacanciesToSave.add(vacancy);
-            }
-        }
-
-        log.info("Новые вакансии: {}", vacanciesToSave);
-
-        if (!vacanciesToSave.isEmpty()) {
-            vacanciesToSave.forEach(vacancyRepository::insertIfNotExists);
+        if (!vacancies.isEmpty()) {
+            vacancyRepository.batchInsert(vacancies);
         }
 
         var vacanciesToLink = vacancyRepository.findByUrlIn(urls);

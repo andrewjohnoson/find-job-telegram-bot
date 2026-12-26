@@ -14,7 +14,7 @@ public enum InlineDataCode {
     VACANCY_HIDE("vac_hid", "Скрыть"),
     VACANCY_UNCOVER("vac_uncov", "Показать"),
     VACANCY_LOAD_MORE("load_more", "Показать ещё ⬇️"),
-    VACANCY_LOAD("load_more", "Показать ⬇️");
+    VACANCY_LOAD("vac_load", "Показать ⬇️");
 
     private final String inlineButtonCode;
     private final String buttonText;

@@ -28,23 +28,23 @@ public class LoadMoreCallbackHandler implements CallbackHandler {
     @Override
     public List<BotResponse> handle(CallbackContent callbackContent) {
         var userId = callbackContent.chatId();
-        BotResponse deleteKeyboard = BotResponse.post(userId, "Загрузка", null, true);
+        var state = userService.getUserById(userId).getState();
+        if (state.isEditingQuery()) {
+            return BotResponse.asList(BotResponse.post(userId, "Сначала завершите создание запроса."));
+        }
 
-        List<BotResponse> responses = new ArrayList<>();
-
-        if (userService.hasState(userId, FsmStates.FREE)) {
+        List<BotResponse> vacancies;
+        if (state == FsmStates.WATCH_FAVOURITE) {
+            vacancies = vacancyUiManager.outputFavouriteVacancies(userId);
+        } else {
             if (!userService.isSearching(userId)) {
                 return BotResponse.asList(BotResponse.post(userId, "Поиск остановлен. Для возобновления введите /continue."));
             }
-            responses.addAll(vacancyUiManager.outputVacancies(userId));
+            vacancies = vacancyUiManager.outputVacancies(userId);
         }
 
-        if (userService.hasState(userId, FsmStates.WATCH_FAVOURITE)) {
-            responses.addAll(vacancyUiManager.outputFavouriteVacancies(userId));
-        }
-
-        responses.addFirst(deleteKeyboard);
-
+        var responses = new ArrayList<>(vacancies);
+        responses.addFirst(BotResponse.post(userId, "Загрузка", null, true));
         return responses;
     }
 

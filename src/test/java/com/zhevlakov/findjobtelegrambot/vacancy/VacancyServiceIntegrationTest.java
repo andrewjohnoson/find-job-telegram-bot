@@ -2,8 +2,9 @@ package com.zhevlakov.findjobtelegrambot.vacancy;
 
 import com.zhevlakov.findjobtelegrambot.user.UserService;
 import com.zhevlakov.findjobtelegrambot.user.vacancy.UserVacancy;
-import com.zhevlakov.findjobtelegrambot.user.vacancy.UserVacancyRepository;
+import com.zhevlakov.findjobtelegrambot.user.vacancy.repository.UserVacancyRepository;
 import com.zhevlakov.findjobtelegrambot.user.vacancy.UserVacancyService;
+import com.zhevlakov.findjobtelegrambot.vacancy.repository.VacancyRepository;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
