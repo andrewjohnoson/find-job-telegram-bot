@@ -37,6 +37,8 @@ vacancy:
   providers:
     hh:
       enabled: false
+  search:
+    cooldown: 30s
 
 scheduler:
   vacancy:

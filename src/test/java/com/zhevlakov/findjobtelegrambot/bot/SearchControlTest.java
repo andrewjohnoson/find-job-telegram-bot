@@ -9,6 +9,7 @@ import com.zhevlakov.findjobtelegrambot.bot.response.BotResponse;
 import com.zhevlakov.findjobtelegrambot.command.handler.ContinueSearchingCommandHandler;
 import com.zhevlakov.findjobtelegrambot.command.handler.StopSearchingCommandHandler;
 import com.zhevlakov.findjobtelegrambot.command.handler.vacancy.SearchVacanciesCommandHandler;
+import com.zhevlakov.findjobtelegrambot.command.limiter.SearchRateLimiter;
 import com.zhevlakov.findjobtelegrambot.fsm.FsmStates;
 import com.zhevlakov.findjobtelegrambot.user.UserEntity;
 import com.zhevlakov.findjobtelegrambot.user.UserRepository;
@@ -19,8 +20,10 @@ import com.zhevlakov.findjobtelegrambot.vacancy.VacancyDeliveryManager;
 import com.zhevlakov.findjobtelegrambot.vacancy.VacancyDeliveryService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 
@@ -30,6 +33,9 @@ import static org.mockito.Mockito.*;
 class SearchControlTest {
     private final UserRepository repository = mock(UserRepository.class);
     private final UserService users = new UserService(repository);
+    private final VacancyDeliveryManager delivery = mock(VacancyDeliveryManager.class);
+    private final SearchRateLimiter limiter = mock(SearchRateLimiter.class);
+    private final SearchVacanciesCommandHandler search = new SearchVacanciesCommandHandler(users, delivery, limiter);
 
     private Message message() {
         var message = mock(Message.class);
@@ -46,32 +52,45 @@ class SearchControlTest {
         user.getUserQuery().setPosition("Java");
         user.setSearching(searching);
         when(repository.findById(1L)).thenReturn(Optional.of(user));
-        var delivery = mock(VacancyDeliveryManager.class);
-        var handler = new SearchVacanciesCommandHandler(users, delivery);
+        when(limiter.tryAcquire(1L)).thenReturn(Duration.ZERO);
         var page = List.of(BotResponse.newVacancy(1L, "Java", null, 10L));
         when(delivery.searchAndShow(1L)).thenReturn(page);
 
-        assertEquals(page, handler.handle(message()));
+        assertEquals(page, search.handle(message()));
 
         verify(delivery).searchAndShow(1L);
         verify(repository, never()).updateSearching(anyLong(), anyBoolean());
         assertEquals(searching, user.getSearching());
     }
 
+    @ParameterizedTest
+    @CsvSource({"800, 1", "5000, 5", "5001, 6"})
+    void blockedSearchRoundsWaitUpAndSkipsFetching(long millis, long seconds) {
+        var user = new UserEntity(1L, "test", FsmStates.FREE, new UserQuery());
+        user.getUserQuery().setPosition("Java");
+        when(repository.findById(1L)).thenReturn(Optional.of(user));
+        when(limiter.tryAcquire(1L)).thenReturn(Duration.ofMillis(millis));
+
+        var response = search.handle(message());
+
+        assertEquals(List.of(BotResponse.post(1L,
+                "Подождите %d секунд, чтобы отправить следующий запрос".formatted(seconds))), response);
+        verifyNoInteractions(delivery);
+        verify(repository, never()).updateSearching(anyLong(), anyBoolean());
+    }
+
     @Test
     void oneTimeSearchRequiresACompletedQuery() {
         var user = new UserEntity(1L, "test", FsmStates.FREE, null);
         when(repository.findById(1L)).thenReturn(Optional.of(user));
-        var delivery = mock(VacancyDeliveryManager.class);
-        var handler = new SearchVacanciesCommandHandler(users, delivery);
 
-        assertEquals("Сначала создайте поисковый запрос.", handler.handle(message()).getFirst().text());
+        assertEquals("Сначала создайте поисковый запрос.", search.handle(message()).getFirst().text());
         user.setUserQuery(new UserQuery());
         user.getUserQuery().setPosition("Java");
         user.setState(FsmStates.ASK_CITY);
-        assertEquals("Сначала завершите создание запроса.", handler.handle(message()).getFirst().text());
+        assertEquals("Сначала завершите создание запроса.", search.handle(message()).getFirst().text());
 
-        verifyNoInteractions(delivery);
+        verifyNoInteractions(limiter, delivery);
         verify(repository, never()).updateSearching(anyLong(), anyBoolean());
     }
 
