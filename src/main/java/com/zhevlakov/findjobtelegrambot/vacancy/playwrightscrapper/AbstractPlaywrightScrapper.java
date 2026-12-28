@@ -34,7 +34,7 @@ public abstract class AbstractPlaywrightScrapper {
         try (Playwright playwright = Playwright.create()) {
             BrowserType.LaunchOptions launchOptions = new BrowserType.LaunchOptions()
                     .setHeadless(true)
-                    .setChannel("chrome");
+                    .setChannel("chromium");
 
             try (Browser browser = playwright.chromium().launch(launchOptions)) {
                 Browser.NewContextOptions contextOptions = new Browser.NewContextOptions()
