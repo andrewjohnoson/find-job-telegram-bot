@@ -1,0 +1,17 @@
+.gradle/
+build/
+
+.idea/
+*.iml
+
+.git/
+.github/
+.gitignore
+.gitattributes
+
+.env
+.env.*
+
+onnx-cache/
+
+.DS_Store
