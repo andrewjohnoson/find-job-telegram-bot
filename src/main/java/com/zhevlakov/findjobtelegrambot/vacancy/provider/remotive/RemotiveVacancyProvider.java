@@ -3,7 +3,6 @@ package com.zhevlakov.findjobtelegrambot.vacancy.provider.remotive;
 import com.zhevlakov.findjobtelegrambot.user.query.UserQuery;
 import com.zhevlakov.findjobtelegrambot.user.query.UserQueryService;
 import com.zhevlakov.findjobtelegrambot.vacancy.VacancyDto;
-import com.zhevlakov.findjobtelegrambot.vacancy.VacancyFilter;
 import com.zhevlakov.findjobtelegrambot.vacancy.provider.VacancyProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,12 +20,10 @@ public class RemotiveVacancyProvider implements VacancyProvider {
     private final RestClient restClient;
     private final UserQueryService userQueryService;
     private final RemotiveMapper remotiveMapper;
-    private final VacancyFilter vacancyFilter;
 
     public RemotiveVacancyProvider(
             UserQueryService userQueryService,
-            RemotiveMapper remotiveMapper,
-            VacancyFilter vacancyFilter
+            RemotiveMapper remotiveMapper
     ) {
         this.userQueryService = userQueryService;
         this.restClient = RestClient.builder()
@@ -34,7 +31,6 @@ public class RemotiveVacancyProvider implements VacancyProvider {
                 .defaultHeader("User-Agent", "FindJobTelegramBot/1.0")
                 .build();
         this.remotiveMapper = remotiveMapper;
-        this.vacancyFilter = vacancyFilter;
     }
 
     @Override

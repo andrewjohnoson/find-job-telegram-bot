@@ -3,7 +3,6 @@ package com.zhevlakov.findjobtelegrambot.command;
 public enum CommandHandlerName {
     START("/start", "Начать работу с ботом"),
     CANCEL("/cancel", "Отменить создание запроса", "Отменить"),
-    TEST("/test"),
     VACANCIES("/vacancies", "Показать непросмотренные вакансии"),
     SHOW_CANCELLED("/show_cancelled", "Показать скрытые вакансии"),
     COMMANDS("/commands", "Показать список команд"),
@@ -12,7 +11,6 @@ public enum CommandHandlerName {
     CURRENT_QUERY("Показать текущий запрос", null, "📋 Мой запрос"),
     FAVOURITE("Избранное", null, "⭐ Избранное"),
     SEARCH_VACANCIES("Искать", null, "Искать сейчас"),
-    CONTINUE_SEARCH_VACANCIES("Продолжить поиск"),
     STOP_SEARCHING("/stop", "Остановить периодический поиск вакансий", "🔕 Отключить уведомления"),
     CONTINUE_SEARCHING("/continue", "Продолжить периодический поиск вакансий", "🔔 Включить уведомления");
 

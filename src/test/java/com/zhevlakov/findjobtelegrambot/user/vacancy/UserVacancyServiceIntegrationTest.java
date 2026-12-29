@@ -5,6 +5,7 @@ import com.zhevlakov.findjobtelegrambot.user.UserRepository;
 import com.zhevlakov.findjobtelegrambot.user.UserService;
 import com.zhevlakov.findjobtelegrambot.user.vacancy.repository.UserVacancyRepository;
 import com.zhevlakov.findjobtelegrambot.vacancy.Vacancy;
+import com.zhevlakov.findjobtelegrambot.vacancy.VacancyDeliveryService;
 import com.zhevlakov.findjobtelegrambot.vacancy.repository.VacancyRepository;
 import com.zhevlakov.findjobtelegrambot.vacancy.VacancyStatus;
 import jakarta.persistence.EntityManager;
@@ -17,16 +18,18 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 @DataJpaTest
 @Testcontainers
-@Import({UserVacancyService.class, UserService.class})
+@Import({UserVacancyService.class, UserService.class, VacancyDeliveryService.class})
 public class UserVacancyServiceIntegrationTest {
 
     @Container
@@ -36,6 +39,9 @@ public class UserVacancyServiceIntegrationTest {
 
     @Autowired
     private UserVacancyService userVacancyService;
+
+    @Autowired
+    private VacancyDeliveryService vacancyDeliveryService;
 
     @Autowired
     private UserVacancyRepository userVacancyRepository;
@@ -147,16 +153,15 @@ public class UserVacancyServiceIntegrationTest {
         Long vacancyId = vacancy.getId();
 
         userVacancyService.changeVacancyStatus(userId1, vacancyId, VacancyStatus.HIDDEN);
-        List<UserVacancy> firstUserVacancyList = userVacancyService.getNewUserVacancies(userId1);
-        List<UserVacancy> secondUserVacancyList = userVacancyService.getNewUserVacancies(userId2);
+        List<UserVacancy> firstUserVacancyList = userVacancyService.findUnviewedVacancies(userId1);
+        List<UserVacancy> secondUserVacancyList = userVacancyService.findUnviewedVacancies(userId2);
 
         assertEquals(0, firstUserVacancyList.size());
         assertEquals(1, secondUserVacancyList.size());
     }
 
-    // проверяет, что непросмотренные вакансии возваращаются и помечаются просмотренными
     @Test
-    void shouldReturnNewestUnviewedVacanciesAndMarkThemAsViewed() {
+    void shouldReturnNewestUnviewedVacanciesAndAdvanceOnlyAfterDelivery() {
         Long userId = 1L;
         Long otherUserId = 2L;
         int vacancyLimit = 5;
@@ -186,28 +191,37 @@ public class UserVacancyServiceIntegrationTest {
         entityManager.flush();
         entityManager.clear();
 
-        List<UserVacancy> firstAttemptUserVacancies = userVacancyService.getNewUserVacancies(userId);
-        List<Long> firstAttemptIds = firstAttemptUserVacancies.stream()
-                .map(UserVacancy::getId)
-                .toList();
-        assertEquals(expectedIds.subList(0, vacancyLimit), firstAttemptIds);
-
-        List<UserVacancy> secondAttemptUserVacancies = userVacancyService.getNewUserVacancies(userId);
-        List<Long> secondAttemptIds = secondAttemptUserVacancies.stream()
-                .map(UserVacancy::getId)
-                .toList();
-        assertEquals(List.of(expectedIds.getLast()), secondAttemptIds);
+        List<Long> firstPage = unviewedIds(userId);
+        assertEquals(expectedIds.subList(0, vacancyLimit), firstPage);
 
         entityManager.flush();
         entityManager.clear();
+        assertEquals(firstPage, unviewedIds(userId));
 
-        List<UserVacancy> issuedVacancies = userVacancyRepository.findAllById(expectedIds);
-        assertEquals(expectedIds.size(), issuedVacancies.size());
-        issuedVacancies.forEach(uv -> assertEquals(true, uv.getViewed()));
+        for (Long userVacancyId : firstPage) {
+            assertTrue(vacancyDeliveryService.sendNewVacancy(userVacancyId, () -> true));
+        }
 
-        assertEquals(true, userVacancyRepository.findById(viewedId).orElseThrow().getViewed());
-        assertEquals(false, userVacancyRepository.findById(hiddenId).orElseThrow().getViewed());
-        assertEquals(false, userVacancyRepository.findById(otherUserVacancyId).orElseThrow().getViewed());
+        assertEquals(List.of(expectedIds.getLast()), unviewedIds(userId));
+        firstPage.forEach(id -> assertTrue(userVacancyRepository.findById(id).orElseThrow().getViewed()));
+        assertTrue(userVacancyRepository.findById(viewedId).orElseThrow().getViewed());
+        assertFalse(userVacancyRepository.findById(hiddenId).orElseThrow().getViewed());
+        assertFalse(userVacancyRepository.findById(otherUserVacancyId).orElseThrow().getViewed());
+    }
+
+    @Test
+    void shouldKeepFailedVacancyUnviewedUntilSuccessfulRetry() {
+        var user = userService.createNewUser(1L, "test");
+        var id = saveUserVacancy(user, VacancyStatus.FREE, false, LocalDateTime.now()).getId();
+        entityManager.flush();
+        entityManager.clear();
+
+        assertFalse(vacancyDeliveryService.sendNewVacancy(id, () -> false));
+        assertEquals(List.of(id), unviewedIds(user.getUserId()));
+
+        assertTrue(vacancyDeliveryService.sendNewVacancy(id, () -> true));
+        assertTrue(unviewedIds(user.getUserId()).isEmpty());
+        assertTrue(userVacancyRepository.findById(id).orElseThrow().getViewed());
     }
 
     @Test
@@ -245,6 +259,12 @@ public class UserVacancyServiceIntegrationTest {
         entityManager.clear();
         assertEquals(List.of(atCutoff.getId(), undated.getId()), userVacancyRepository.findAll().stream()
                 .map(UserVacancy::getId).sorted().toList());
+    }
+
+    private List<Long> unviewedIds(Long userId) {
+        return userVacancyService.findUnviewedVacancies(userId).stream()
+                .map(UserVacancy::getId)
+                .toList();
     }
 
     private UserVacancy saveUserVacancy(UserEntity user, VacancyStatus status, Boolean isViewed, LocalDateTime publicationDate) {

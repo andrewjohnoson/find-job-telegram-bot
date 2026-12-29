@@ -49,11 +49,14 @@ public class KeyboardGenerator {
     public InlineKeyboardMarkup buildInlineKeyboard(List<KeyboardButtonContent> buttonList) {
         InlineKeyboardButton[] buttons = buttonList.stream()
                 .map(content -> {
-                    var newButton = new InlineKeyboardButton(content.name())
-                            .callbackData(content.code());
+                    var newButton = new InlineKeyboardButton(content.name());
+
                     if (content.url() != null) {
                         newButton.url(content.url());
+                    } else {
+                        newButton.callbackData(content.code());
                     }
+
                     return newButton;
                 })
                 .toArray(InlineKeyboardButton[]::new);

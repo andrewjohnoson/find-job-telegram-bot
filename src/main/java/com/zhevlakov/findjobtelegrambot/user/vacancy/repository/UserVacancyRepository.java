@@ -13,17 +13,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 public interface UserVacancyRepository extends JpaRepository<UserVacancy, Long>, CustomUserVacancyRepository {
-    @Query("""
-        select uv from UserVacancy uv
-        left join fetch uv.vacancy
-        where uv.user.userId = :user_id
-                and uv.status <> :status
-        """)
-    List<UserVacancy> findAllVisibleByUser(
-            @Param("user_id") Long userId,
-            @Param("status") VacancyStatus status,
-            Pageable pager
-        );
 
     @Query(
             """
@@ -66,18 +55,6 @@ public interface UserVacancyRepository extends JpaRepository<UserVacancy, Long>,
         """
     )
     void markAsViewed(@Param("ids") List<Long> userVacancyIds);
-
-    @Query(
-            """
-            select uv from UserVacancy uv
-            where uv.user.userId = :userId
-                    and uv.vacancy.id in :vacancyIds
-            """
-    )
-    List<UserVacancy> findExistingVacancies(
-            @Param("userId") Long userId,
-            @Param("vacancyIds") List<Long> vacancyIds
-    );
 
     @Transactional
     @Modifying(clearAutomatically = true)
@@ -124,7 +101,6 @@ public interface UserVacancyRepository extends JpaRepository<UserVacancy, Long>,
             @Param("status") VacancyStatus status
     );
 
-    UserVacancy getUserVacancyByVacancy_Id(Long vacancyId);
     boolean existsByUser_UserIdAndVacancy_IdAndStatus(Long userId, Long vacancyId, VacancyStatus status);
 
     @Transactional

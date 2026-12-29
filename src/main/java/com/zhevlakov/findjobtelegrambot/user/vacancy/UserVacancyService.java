@@ -15,8 +15,6 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 @Service
 public class UserVacancyService {
@@ -35,15 +33,6 @@ public class UserVacancyService {
     ) {
         this.userVacancyRepository = userVacancyRepository;
         this.userService = userService;
-    }
-
-    public List<UserVacancy> getVisibleUserVacanciesByFilter(
-            VacancySearchFilter filter,
-            Long userId
-    ) {
-        Pageable pager = getPager(filter);
-
-        return userVacancyRepository.findAllVisibleByUser(userId, VacancyStatus.HIDDEN, pager);
     }
 
     public boolean hasStatus(Long userId, Long vacancyId, VacancyStatus status) {
@@ -113,13 +102,6 @@ public class UserVacancyService {
 
     public void markAsViewed(Long userVacancyId) {
         userVacancyRepository.markAsViewed(List.of(userVacancyId));
-    }
-
-    @Transactional
-    public List<UserVacancy> getNewUserVacancies(Long userId) {
-        List<UserVacancy> newUserVacancies = findUnviewedVacancies(userId);
-        makeVacanciesViewed(newUserVacancies, userId);
-        return newUserVacancies;
     }
 
     @Transactional

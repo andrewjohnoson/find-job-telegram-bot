@@ -61,16 +61,7 @@ public class EmbeddingService {
     }
 
     public <T> List<T> filterSimilar(List<T> list, float[] scores) {
-        List<T> filterList = new ArrayList<>();
-        int limit = Math.min(list.size(), scores.length);
-
-        for (int i = 0; i < limit; i++) {
-            if (scores[i] > THRESHOLD) {
-                filterList.add(list.get(i));
-            }
-        }
-
-        return filterList;
+        return  filterSimilar(list, scores, THRESHOLD);
     }
 
     public <T> List<T> filterSimilar(List<T> list, float[] scores, float threshold) {

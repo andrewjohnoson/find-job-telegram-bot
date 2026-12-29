@@ -10,8 +10,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
-
 @Service
 public class TelegramMessageSenderService implements MessageSenderService {
     private final TelegramBot bot;
@@ -27,11 +25,6 @@ public class TelegramMessageSenderService implements MessageSenderService {
         boolean success = response.isOk();
         log.info("Is execution successful={}", success);
         return success;
-    }
-
-    public void sendMessage(List<? extends AbstractSendRequest<?>> requestList) {
-        log.info("Execution for list of requestList = {}", requestList);
-        requestList.forEach(this::sendMessage);
     }
 
     public void changePrevMessage(EditMessageText request) {
