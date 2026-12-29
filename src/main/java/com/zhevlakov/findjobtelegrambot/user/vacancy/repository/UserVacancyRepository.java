@@ -88,7 +88,7 @@ public interface UserVacancyRepository extends JpaRepository<UserVacancy, Long>,
         where uv.user.userId = :userId
             and uv.status = :status
         """)
-    void updateToNotViewed(
+    int updateToNotViewed(
             @Param("userId") Long userId,
             @Param("status") VacancyStatus status
     );

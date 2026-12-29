@@ -11,6 +11,7 @@ import com.zhevlakov.findjobtelegrambot.command.handler.StopSearchingCommandHand
 import com.zhevlakov.findjobtelegrambot.command.handler.vacancy.SearchVacanciesCommandHandler;
 import com.zhevlakov.findjobtelegrambot.command.limiter.SearchRateLimiter;
 import com.zhevlakov.findjobtelegrambot.fsm.FsmStates;
+import com.zhevlakov.findjobtelegrambot.keyboard.KeyboardGenerator;
 import com.zhevlakov.findjobtelegrambot.user.UserEntity;
 import com.zhevlakov.findjobtelegrambot.user.UserRepository;
 import com.zhevlakov.findjobtelegrambot.user.UserService;
@@ -32,10 +33,11 @@ import static org.mockito.Mockito.*;
 
 class SearchControlTest {
     private final UserRepository repository = mock(UserRepository.class);
+    private final KeyboardGenerator keyboards = new KeyboardGenerator();
     private final UserService users = new UserService(repository);
     private final VacancyDeliveryManager delivery = mock(VacancyDeliveryManager.class);
     private final SearchRateLimiter limiter = mock(SearchRateLimiter.class);
-    private final SearchVacanciesCommandHandler search = new SearchVacanciesCommandHandler(users, delivery, limiter);
+    private final SearchVacanciesCommandHandler search = new SearchVacanciesCommandHandler(users, delivery, limiter, keyboards);
 
     private Message message() {
         var message = mock(Message.class);
@@ -97,7 +99,7 @@ class SearchControlTest {
     @Test
     void shouldRejectMissingOrEmptyQueryAndUnfinishedDialog() {
         var user = new UserEntity(1L, "test", FsmStates.FREE, null);
-        var handler = new ContinueSearchingCommandHandler(users);
+        var handler = new ContinueSearchingCommandHandler(users, keyboards);
         when(repository.findById(1L)).thenReturn(Optional.of(user));
 
         assertEquals("Сначала создайте поисковый запрос.", handler.handle(message()).getFirst().text());
@@ -116,8 +118,8 @@ class SearchControlTest {
         when(repository.findById(1L)).thenReturn(Optional.of(user));
         when(repository.updateSearching(1L, true)).thenReturn(1, 0);
         when(repository.updateSearching(1L, false)).thenReturn(1, 0);
-        var resume = new ContinueSearchingCommandHandler(users);
-        var stop = new StopSearchingCommandHandler(users);
+        var resume = new ContinueSearchingCommandHandler(users, keyboards);
+        var stop = new StopSearchingCommandHandler(users, keyboards);
 
         assertEquals("Поиск вакансий возобновлён.", resume.handle(message()).getFirst().text());
         assertEquals("Поиск вакансий уже выполняется.", resume.handle(message()).getFirst().text());

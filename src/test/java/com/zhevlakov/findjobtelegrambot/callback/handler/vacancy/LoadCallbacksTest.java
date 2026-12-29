@@ -1,15 +1,17 @@
 package com.zhevlakov.findjobtelegrambot.callback.handler.vacancy;
 
+import com.pengrad.telegrambot.model.Chat;
+import com.pengrad.telegrambot.model.Message;
+import com.pengrad.telegrambot.model.request.ReplyKeyboardMarkup;
 import com.zhevlakov.findjobtelegrambot.bot.response.BotResponse;
 import com.zhevlakov.findjobtelegrambot.callback.CallbackContent;
 import com.zhevlakov.findjobtelegrambot.callback.CallbackHandler;
+import com.zhevlakov.findjobtelegrambot.command.handler.vacancy.ShowVacanciesCommandHandler;
 import com.zhevlakov.findjobtelegrambot.fsm.FsmStates;
+import com.zhevlakov.findjobtelegrambot.keyboard.KeyboardGenerator;
 import com.zhevlakov.findjobtelegrambot.user.UserEntity;
 import com.zhevlakov.findjobtelegrambot.user.UserService;
 import com.zhevlakov.findjobtelegrambot.vacancy.ui.VacancyUiManager;
-import com.pengrad.telegrambot.model.Chat;
-import com.pengrad.telegrambot.model.Message;
-import com.zhevlakov.findjobtelegrambot.command.handler.vacancy.ShowVacanciesCommandHandler;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -17,6 +19,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.mockito.Mockito.*;
 
 class LoadCallbacksTest {
@@ -78,11 +81,13 @@ class LoadCallbacksTest {
 
     @Test
     void leavingFavouritesShowsSavedVacanciesWithSearchStopped() {
-        var back = new ContinueVacancySearchingCallbackHandler(users, ui);
+        var back = new ContinueVacancySearchingCallbackHandler(users, ui, new KeyboardGenerator());
         var vacancy = BotResponse.newVacancy(1L, "Java", null, 10L);
         when(ui.outputVacancies(1L)).thenReturn(List.of(vacancy));
-        assertEquals(List.of(BotResponse.post(1L, "Загрузка", null, true), vacancy),
-                click(back, FsmStates.WATCH_FAVOURITE));
+        var responses = click(back, FsmStates.WATCH_FAVOURITE);
+        assertInstanceOf(ReplyKeyboardMarkup.class, responses.getFirst().keyboard());
+        assertEquals(true, responses.getFirst().removeKeyboard());
+        assertEquals(List.of(vacancy), responses.subList(1, responses.size()));
         verify(users).changeUserState(1L, FsmStates.FREE);
     }
 }

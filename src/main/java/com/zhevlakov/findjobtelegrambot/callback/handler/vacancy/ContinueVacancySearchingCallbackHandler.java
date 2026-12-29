@@ -5,6 +5,7 @@ import com.zhevlakov.findjobtelegrambot.callback.CallbackContent;
 import com.zhevlakov.findjobtelegrambot.callback.CallbackHandler;
 import com.zhevlakov.findjobtelegrambot.callback.code.InlineDataCode;
 import com.zhevlakov.findjobtelegrambot.fsm.FsmStates;
+import com.zhevlakov.findjobtelegrambot.keyboard.KeyboardGenerator;
 import com.zhevlakov.findjobtelegrambot.user.UserService;
 import com.zhevlakov.findjobtelegrambot.vacancy.ui.VacancyUiManager;
 import org.slf4j.Logger;
@@ -19,12 +20,15 @@ public class ContinueVacancySearchingCallbackHandler implements CallbackHandler 
     private final Logger log = LoggerFactory.getLogger(ContinueVacancySearchingCallbackHandler.class);
     private final UserService userService;
     private final VacancyUiManager vacancyUiManager;
+    private final KeyboardGenerator keyboardGenerator;
 
     public ContinueVacancySearchingCallbackHandler(
             UserService userService,
-            VacancyUiManager vacancyUiManager
+            VacancyUiManager vacancyUiManager,
+            KeyboardGenerator keyboardGenerator
     ) {
         this.userService = userService;
+        this.keyboardGenerator = keyboardGenerator;
         this.vacancyUiManager = vacancyUiManager;
     }
 
@@ -32,15 +36,16 @@ public class ContinueVacancySearchingCallbackHandler implements CallbackHandler 
     public List<BotResponse> handle(CallbackContent callbackContent) {
         var userId = callbackContent.chatId();
 
-        if (userService.getUserById(userId).getState().isEditingQuery()) {
+        var user = userService.getUserById(userId);
+        if (user.getState().isEditingQuery()) {
             return BotResponse.asList(BotResponse.post(userId, "Сначала завершите создание запроса."));
         }
         userService.changeUserState(userId, FsmStates.FREE);
         log.info("Пользователь id={} перестал смотреть избранные вакансии.", userId);
 
-        BotResponse deleteKeyboard = BotResponse.post(userId, "Загрузка", null, true);
+        var menu = BotResponse.post(userId, "Загрузка", keyboardGenerator.getMainMenuKeyboard(user), true);
         List<BotResponse> responses = new ArrayList<>(vacancyUiManager.outputVacancies(userId));
-        responses.addFirst(deleteKeyboard);
+        responses.addFirst(menu);
         return responses;
     }
 

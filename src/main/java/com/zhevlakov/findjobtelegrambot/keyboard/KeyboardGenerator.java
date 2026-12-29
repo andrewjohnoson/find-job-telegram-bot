@@ -2,27 +2,42 @@ package com.zhevlakov.findjobtelegrambot.keyboard;
 
 import com.pengrad.telegrambot.model.request.*;
 import com.zhevlakov.findjobtelegrambot.callback.code.userquery.QueryCode;
-import com.zhevlakov.findjobtelegrambot.command.CommandHandlerName;
+import com.zhevlakov.findjobtelegrambot.fsm.FsmStates;
+import com.zhevlakov.findjobtelegrambot.user.UserEntity;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 
+import static com.zhevlakov.findjobtelegrambot.command.CommandHandlerName.*;
+
 @Component
 public class KeyboardGenerator {
-    public Keyboard getStartCommandKeyboard() {
-        KeyboardButton[][] buttons = {
-                new KeyboardButton[] {
-                    new KeyboardButton(CommandHandlerName.SEARCH_VACANCIES.commandName()),
-                    new KeyboardButton(CommandHandlerName.NEW_QUERY.commandName()),
-                    new KeyboardButton(CommandHandlerName.CURRENT_QUERY.commandName()),
-                },
-                new KeyboardButton[]{
-                        new KeyboardButton(CommandHandlerName.FAVOURITE.commandName()),
-//                        new KeyboardButton("Перестать искать")
-                }
-        };
+    public ReplyKeyboardMarkup getReplyKeyboard(UserEntity user) {
+        if (user.getState().isEditingQuery()) {
+            return new ReplyKeyboardMarkup(CANCEL.buttonText()).resizeKeyboard(true);
+        }
+        if (user.getState() == FsmStates.WATCH_FAVOURITE) {
+            return getFavouriteKeyboard();
+        }
+        return getMainMenuKeyboard(user);
+    }
 
-        return new ReplyKeyboardMarkup(buttons).resizeKeyboard(true);
+    public ReplyKeyboardMarkup getFavouriteKeyboard() {
+        return new ReplyKeyboardMarkup(MENU.buttonText()).resizeKeyboard(true);
+    }
+
+    public ReplyKeyboardMarkup getMainMenuKeyboard(UserEntity user) {
+        var query = user.getUserQuery();
+        if (query == null || !query.hasPosition()) {
+            return new ReplyKeyboardMarkup(NEW_QUERY.commandName(), FAVOURITE.commandName())
+                    .resizeKeyboard(true);
+        }
+
+        var notifications = Boolean.TRUE.equals(user.getSearching()) ? STOP_SEARCHING : CONTINUE_SEARCHING;
+        return new ReplyKeyboardMarkup(SEARCH_VACANCIES.buttonText(), CURRENT_QUERY.buttonText())
+                .addRow(NEW_QUERY.buttonText(), FAVOURITE.buttonText())
+                .addRow(notifications.buttonText())
+                .resizeKeyboard(true);
     }
 
     public Keyboard getKeepPrevStateKeyboard(String data) {

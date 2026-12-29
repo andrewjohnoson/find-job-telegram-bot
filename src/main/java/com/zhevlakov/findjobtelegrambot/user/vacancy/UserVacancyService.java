@@ -131,8 +131,8 @@ public class UserVacancyService {
         return favouriteUserVacancies;
     }
 
-    public void makeVisible(Long userId, VacancyStatus status) {
-        userVacancyRepository.updateToNotViewed(userId, status);
+    public int makeVisible(Long userId, VacancyStatus status) {
+        return userVacancyRepository.updateToNotViewed(userId, status);
     }
 
     public void makeVisible(Long userId, Long vacancyId) {

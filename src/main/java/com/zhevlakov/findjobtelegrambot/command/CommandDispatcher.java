@@ -9,8 +9,6 @@ import org.springframework.stereotype.Component;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 @Component
 public class CommandDispatcher {
@@ -22,13 +20,12 @@ public class CommandDispatcher {
             List<CommandHandler> commandHandlers,
             UserService userService
     ) {
-        this.commandHandlersMap = commandHandlers.stream()
-                .collect(Collectors.toMap(
-                        commandHandler -> commandHandler.getCommandHandlerName().commandName(),
-                        Function.identity(),
-                        (existing, replacement) -> existing,
-                        HashMap::new
-                ));
+        this.commandHandlersMap = new HashMap<>();
+        for (var handler : commandHandlers) {
+            var name = handler.getCommandHandlerName();
+            commandHandlersMap.put(name.commandName(), handler);
+            commandHandlersMap.put(name.buttonText(), handler);
+        }
         this.userService = userService;
     }
 

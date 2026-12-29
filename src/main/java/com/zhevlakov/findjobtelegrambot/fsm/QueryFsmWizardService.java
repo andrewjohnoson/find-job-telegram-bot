@@ -49,7 +49,7 @@ public class QueryFsmWizardService {
     }
 
     @Transactional
-    public BotResponse start(Long chatId) {
+    public List<BotResponse> start(Long chatId) {
         var user = userService.getUserById(chatId);
         user.setSearching(false);
         user.setState(FsmStates.ASK_POSITION);
@@ -59,11 +59,14 @@ public class QueryFsmWizardService {
         }
 
         userService.updateUser(user);
-        return buildPost(user, null);
+        var intro = BotResponse.post(chatId, "После заполнения запроса уведомления включатся автоматически.",
+                keyboardGenerator.getReplyKeyboard(user));
+        return List.of(intro, buildPost(user, null));
     }
 
-    public BotResponse confirm(Long chatId) {
-        var keyboard = keyboardGenerator.getStartCommandKeyboard();
+    private BotResponse confirm(UserEntity user) {
+        var chatId = user.getUserId();
+        var keyboard = keyboardGenerator.getReplyKeyboard(user);
         var message = queryFormatter.outputUserQuery(queryService.getByChatId(chatId));
         return BotResponse.post(chatId, message, keyboard, true);
     }
@@ -73,7 +76,7 @@ public class QueryFsmWizardService {
         var user = userService.getUserById(chatId);
         user.setState(FsmStates.FREE);
         userService.updateUser(user);
-        var keyboard = keyboardGenerator.getStartCommandKeyboard();
+        var keyboard = keyboardGenerator.getReplyKeyboard(user);
 
         return BotResponse.post(chatId, "Создание запроса отменено.", keyboard);
     }
@@ -160,7 +163,7 @@ public class QueryFsmWizardService {
 
     private BotResponse buildPost(UserEntity user, FsmStep prevStep) {
         if (user.getState().equals(FsmStates.FREE)) {
-            return confirm(user.getUserId());
+            return confirm(user);
         }
 
         var step = getCurrentStep(user);

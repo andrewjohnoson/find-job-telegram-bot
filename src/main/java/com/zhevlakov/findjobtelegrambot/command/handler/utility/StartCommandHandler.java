@@ -40,7 +40,7 @@ public class StartCommandHandler implements CommandHandler {
         var user = userService.createNewUser(chatId, userTag);
 
         return BotResponse.asList(BotResponse.post(user.getUserId(), TEXT_RESPONSE.formatted(user.getUserTag()),
-                keyboardGenerator.getStartCommandKeyboard()));
+                keyboardGenerator.getReplyKeyboard(user)));
     }
 
     @Override

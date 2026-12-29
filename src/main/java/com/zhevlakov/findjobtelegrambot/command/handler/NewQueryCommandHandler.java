@@ -30,8 +30,7 @@ public class NewQueryCommandHandler implements CommandHandler {
             return BotResponse.asList(BotResponse.error(chatId, "Данная операция в данный момент не доступна."));
         }
 
-        var botResponse = wizardService.start(chatId);
-        return BotResponse.asList(botResponse);
+        return wizardService.start(chatId);
     }
 
     @Override

@@ -36,17 +36,15 @@ public class CurrentQueryCommandHandler implements CommandHandler {
         }
 
         if (!queryService.hasQuery(chatId)) {
-            return BotResponse.asList(BotResponse.post(chatId, "Пользоватлеь не имеет запроса"));
+            return List.of();
         }
 
         var query = queryService.getByChatId(chatId);
-
-        String queryText = queryFormatter.outputUserQuery(query);
-        if (queryText == null || queryText.isEmpty() || queryText.equals(".")) {
-            return BotResponse.asList(BotResponse.post(chatId, "Пользователь не имеет запроса"));
+        if (!query.hasPosition()) {
+            return BotResponse.asList(BotResponse.post(chatId, "Запрос не задан."));
         }
 
-        return BotResponse.asList(BotResponse.post(chatId, queryText));
+        return BotResponse.asList(BotResponse.post(chatId, queryFormatter.outputUserQuery(query)));
     }
 
     @Override
