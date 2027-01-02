@@ -8,6 +8,8 @@ on:
 jobs:
   assemble_test:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Check out source code
         uses: actions/checkout@v7
@@ -17,9 +19,32 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: gradle
-      - name: Grant execute roots for Gradle
+      - name: Grant execute rights for Gradle
         run: chmod +x gradlew
       - name: Build
         run: ./gradlew assemble
       - name: Run tests
         run: ./gradlew test
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: assemble_test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Check out source code
+        uses: actions/checkout@v7
+      - name: Logging in GHCR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io --username ${{ github.actor }} --password-stdin
+      - name: Build Docker Image
+        run: |
+          docker build . --tag ghcr.io/${{ github.repository }}:latest \
+          --tag ghcr.io/${{ github.repository }}:${{ github.sha }}
+      - name: Push Docker Image
+        run: |
+          docker push ghcr.io/${{ github.repository }}:latest
+          docker push ghcr.io/${{ github.repository }}:${{ github.sha }} 
